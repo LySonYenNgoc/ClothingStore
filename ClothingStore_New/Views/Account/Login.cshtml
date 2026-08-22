@@ -1,0 +1,103 @@
+﻿@model ClothingStore.Models.ViewModels.LoginViewModel
+
+@{
+    ViewData["Title"] = "Login";
+    Layout = "_AuthLayout";
+}
+
+<div class="aw-login-page">
+    <header class="aw-login-page__header">
+        <h1>Login</h1>
+    </header>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="aw-login-note aw-login-note--success">@TempData["Success"]</div>
+    }
+
+    @if (TempData["AuthError"] != null || TempData["Error"] != null)
+    {
+        var errorMessage = TempData["AuthError"] ?? TempData["Error"];
+        <div class="aw-login-note aw-login-note--error">@errorMessage</div>
+    }
+
+    <form asp-controller="Account" asp-action="Login" method="post" class="aw-login-form">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="ReturnUrl" />
+
+        <div asp-validation-summary="ModelOnly" class="aw-login-validation"></div>
+
+        <div class="aw-login-field">
+            <label asp-for="UsernameOrEmail">Email or username</label>
+            <input asp-for="UsernameOrEmail"
+                   autocomplete="username"
+                   autocorrect="off"
+                   autocapitalize="off"
+                   autofocus />
+            <span asp-validation-for="UsernameOrEmail"></span>
+        </div>
+
+        <div class="aw-login-field">
+            <div class="aw-login-password-label">
+                <label asp-for="Password">Password</label>
+                <a asp-controller="Account" asp-action="ForgotPassword">Forgot password?</a>
+            </div>
+            <div class="aw-login-password">
+                <input asp-for="Password"
+                       type="password"
+                       id="password_field"
+                       autocomplete="current-password" />
+                <button type="button" onclick="togglePassword()" aria-label="Hiện hoặc ẩn mật khẩu">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
+                        <circle cx="12" cy="12" r="2.8" />
+                    </svg>
+                </button>
+            </div>
+            <span asp-validation-for="Password"></span>
+        </div>
+
+        <label class="aw-login-remember">
+            <input asp-for="RememberMe" />
+            <span>Remember me</span>
+        </label>
+
+        <button type="submit" class="aw-login-submit">Sign In</button>
+
+        <p class="aw-login-create">
+            <a asp-controller="Account" asp-action="Register" asp-route-returnUrl="@Model.ReturnUrl">Create Account</a>
+        </p>
+    </form>
+
+    <div class="aw-login-external">
+        <div class="aw-login-divider"><span>Or continue with</span></div>
+        <form asp-controller="Account"
+              asp-action="ExternalLogin"
+              asp-route-returnUrl="@Model.ReturnUrl"
+              method="post">
+            <button type="submit" name="provider" value="Google">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12.545 10.239v3.821h5.445c-.712 2.315-2.647 3.972-5.445 3.972-3.332 0-6.033-2.701-6.033-6.032s2.701-6.032 6.033-6.032c1.498 0 2.866.549 3.921 1.453l2.814-2.814C17.503 2.988 15.139 2 12.545 2 7.021 2 2.543 6.477 2.543 12s4.478 10 10.002 10c8.396 0 10.249-7.85 9.426-11.748l-9.426-.013Z" />
+                </svg>
+                Google
+            </button>
+            <button type="submit" name="provider" value="Facebook">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 2C6.477 2 2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.879V15.32h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 3.32h-2.33v6.559C18.343 21.128 22 16.991 22 12 22 6.477 17.523 2 12 2Z" />
+                </svg>
+                Facebook
+            </button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        function togglePassword() {
+            const input = document.getElementById("password_field");
+            input.type = input.type === "password" ? "text" : "password";
+        }
+    </script>
+}
+

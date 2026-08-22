@@ -1,0 +1,132 @@
+﻿@model ClothingStore.Models.Entities.Shipment
+@{
+    ViewData["Title"] = "Shipment Tracking Details";
+}
+
+<div class="container mx-auto px-4 py-8 max-w-5xl">
+    <div class="mb-6 flex items-center justify-between">
+        <div>
+            <h1 class="text-3xl font-display font-semibold text-on-surface">Chi tiết đơn giao hàng #@Model.ShipmentId</h1>
+            <p class="text-on-surface-variant mt-2 font-body-lg">
+                Mã vận đơn: <span class="font-bold">@Model.TrackingCode</span> - Đơn hàng: <a asp-controller="Orders" asp-action="Detail" asp-route-id="@Model.OrderId" class="text-primary hover:underline">#@Model.Order?.OrderCode</a>
+            </p>
+        </div>
+        <div class="flex gap-4">
+            <form asp-action="SyncTracking" method="post" class="inline">
+                <input type="hidden" name="id" value="@Model.ShipmentId" />
+                <button type="submit" class="bg-secondary text-on-secondary px-6 py-2 rounded-lg hover:bg-opacity-90 font-medium transition-colors shadow-sm">
+                    Đồng bộ trạng thái
+                </button>
+            </form>
+            @if (Model.Status == "Pending" || Model.Status == "ReadyToPick")
+            {
+                <form asp-action="Cancel" method="post" class="inline" onsubmit="return confirm('Bạn có chắc muốn hủy đơn giao hàng này? Thao tác này sẽ hủy trên hệ thống của đối tác vận chuyển.');">
+                    <input type="hidden" name="id" value="@Model.ShipmentId" />
+                    <button type="submit" class="bg-error text-on-error px-6 py-2 rounded-lg hover:bg-opacity-90 font-medium transition-colors shadow-sm">
+                        Hủy đơn giao
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="bg-green-100 text-green-800 p-4 rounded-lg mb-6 shadow-sm border border-green-200">
+            @TempData["SuccessMessage"]
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="bg-red-100 text-red-800 p-4 rounded-lg mb-6 shadow-sm border border-red-200">
+            @TempData["ErrorMessage"]
+        </div>
+    }
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Overview Card -->
+        <div class="md:col-span-1 bg-surface rounded-xl shadow-sm border border-outline-variant overflow-hidden flex flex-col">
+            <div class="px-6 py-4 bg-surface-container-lowest border-b border-outline-variant">
+                <h2 class="text-lg font-semibold text-on-surface">Thông tin tổng quan</h2>
+            </div>
+            <div class="p-6 flex-1 space-y-4">
+                <div>
+                    <label class="text-sm text-on-surface-variant font-medium">Nhà vận chuyển</label>
+                    <p class="text-on-surface font-semibold mt-1">@Model.ShippingProvider?.ProviderName (@Model.ShippingProvider?.ProviderCode)</p>
+                </div>
+                <div>
+                    <label class="text-sm text-on-surface-variant font-medium">Phí vận chuyển</label>
+                    <p class="text-on-surface font-semibold mt-1">@Model.ShippingFee.ToString("N0") VNĐ</p>
+                </div>
+                <div>
+                    <label class="text-sm text-on-surface-variant font-medium">Trạng thái hiện tại</label>
+                    <div class="mt-2">
+                        @{
+                            string statusColor = Model.Status switch {
+                                "Failed" => "bg-red-100 text-red-700 border-red-200",
+                                "Cancelled" => "bg-red-100 text-red-700 border-red-200",
+                                "Delivered" => "bg-green-100 text-green-700 border-green-200",
+                                "InTransit" => "bg-cyan-100 text-cyan-700 border-cyan-200",
+                                "Shipping" => "bg-cyan-100 text-cyan-700 border-cyan-200",
+                                "ReadyToPick" => "bg-amber-100 text-amber-700 border-amber-200",
+                                "Pending" => "bg-amber-100 text-amber-700 border-amber-200",
+                                _ => "bg-gray-100 text-gray-700 border-gray-200"
+                            };
+                        }
+                        <span class="px-3 py-1 rounded-full text-sm font-semibold border @statusColor">@Model.Status</span>
+                    </div>
+                </div>
+                <div>
+                    <label class="text-sm text-on-surface-variant font-medium">Ngày tạo</label>
+                    <p class="text-on-surface font-semibold mt-1">@Model.CreatedAt.AddHours(7).ToString("dd/MM/yyyy HH:mm")</p>
+                </div>
+                @if (!string.IsNullOrEmpty(Model.LastError))
+                {
+                    <div>
+                        <label class="text-sm text-error font-medium">Lỗi gần nhất</label>
+                        <p class="text-error font-semibold mt-1 break-words">@Model.LastError</p>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Tracking Timeline -->
+        <div class="md:col-span-2 bg-surface rounded-xl shadow-sm border border-outline-variant overflow-hidden">
+            <div class="px-6 py-4 bg-surface-container-lowest border-b border-outline-variant flex justify-between items-center">
+                <h2 class="text-lg font-semibold text-on-surface">Lịch sử hành trình</h2>
+                <span class="text-xs text-on-surface-variant font-medium bg-surface-container px-2 py-1 rounded">@Model.Events.Count sự kiện</span>
+            </div>
+            <div class="p-6">
+                @if (Model.Events != null && Model.Events.Any())
+                {
+                    <div class="relative border-l-2 border-outline-variant ml-4 space-y-8">
+                        @foreach (var ev in Model.Events)
+                        {
+                            <div class="relative pl-8">
+                                <div class="absolute -left-[9px] top-1 h-4 w-4 rounded-full bg-primary ring-4 ring-surface"></div>
+                                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2">
+                                    <div>
+                                        <h3 class="font-bold text-on-surface text-lg">@ev.Status</h3>
+                                        <p class="text-on-surface-variant text-base mt-1">@ev.Description</p>
+                                    </div>
+                                    <div class="text-sm font-semibold text-on-surface-variant whitespace-nowrap bg-surface-container px-3 py-1 rounded-lg self-start">
+                                        @ev.CreatedAt.AddHours(7).ToString("dd/MM/yyyy HH:mm")
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="flex flex-col items-center justify-center py-12 text-on-surface-variant">
+                        <svg class="w-16 h-16 mb-4 text-outline" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        <p class="text-lg font-medium">Chưa có dữ liệu hành trình</p>
+                        <p class="text-sm mt-1">Hành trình sẽ được cập nhật khi có webhook từ GHN.</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+

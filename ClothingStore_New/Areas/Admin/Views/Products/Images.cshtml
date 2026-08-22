@@ -1,0 +1,414 @@
+﻿@model ClothingStore.Models.ViewModels.AdminProductImagesViewModel
+@{
+    ViewData["Title"] = "Hình ảnh sản phẩm";
+    var colorOptions = Model.Upload.Colors.ToList();
+    var imageIndex = 0;
+    var returnUrl = ViewData["ReturnUrl"] as string ?? Url.Action("Index", "Products", new { area = "Admin" }) ?? "";
+}
+
+<div class="max-w-6xl mx-auto w-full">
+    <div class="mb-10 flex items-end justify-between gap-6">
+        <div>
+            <a href="@returnUrl" class="inline-flex items-center text-on-surface-variant hover:text-primary transition-colors font-label-caps text-label-caps mb-4">
+                <span class="material-symbols-outlined text-sm mr-1">arrow_back</span>
+                Quay lại danh sách sản phẩm
+            </a>
+            <h2 class="font-headline-lg text-headline-lg text-on-background">Cập nhật hình ảnh</h2>
+            <p class="font-body-md text-body-md text-on-surface-variant mt-2">@Model.Upload.ProductName</p>
+        </div>
+        <div class="flex gap-4">
+            <a href="@returnUrl" class="border border-primary text-primary px-6 py-2.5 font-label-caps text-label-caps rounded-DEFAULT hover:bg-surface-container transition-colors">
+                Hủy
+            </a>
+            <button type="submit"
+                    form="imageOrderForm"
+                    name="finish"
+                    value="true"
+                    class="bg-primary text-on-primary px-6 py-2.5 font-label-caps text-label-caps rounded-DEFAULT hover:bg-on-primary-fixed-variant transition-colors flex items-center gap-2 shadow-sm uppercase tracking-widest">
+                Hoàn tất
+                <span class="material-symbols-outlined text-[18px]">done_all</span>
+            </button>
+        </div>
+    </div>
+
+    <partial name="_ProductTabs" model="Model.Upload.ProductID" />
+
+    @if (TempData["Success"] is string successMessage)
+    {
+        <div class="mt-8 rounded border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">@successMessage</div>
+    }
+    @if (TempData["Error"] is string errorMessage)
+    {
+        <div class="mt-8 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">@errorMessage</div>
+    }
+
+    <div class="mb-10 mt-10">
+        <h2 class="font-headline-lg text-headline-lg text-on-background mb-2">Hình ảnh theo màu</h2>
+        <p class="font-body-lg text-body-lg text-on-surface-variant max-w-3xl">
+            Ảnh được gom theo từng màu sản phẩm. Thứ tự hiển thị được tính riêng trong từng màu; ảnh có thứ tự nhỏ nhất là ảnh đầu tiên khi khách chọn màu đó.
+        </p>
+    </div>
+
+    <form asp-action="UploadImage" method="post" enctype="multipart/form-data" class="mb-12 bg-surface rounded-xl p-8 border border-outline-variant shadow-[0_4px_24px_rgba(121,87,63,0.04)]">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="ProductID" value="@Model.Upload.ProductID" />
+        <input type="hidden" name="ProductName" value="@Model.Upload.ProductName" />
+        <input type="hidden" name="VariantID" value="@Model.Upload.VariantID" />
+        <input type="hidden" name="returnUrl" value="@returnUrl" />
+
+        <div class="flex justify-between items-start mb-6">
+            <div>
+                <h3 class="font-headline-md text-headline-md text-on-background mb-1">Tải ảnh mới</h3>
+                <p class="font-body-sm text-body-sm text-on-surface-variant">Chọn màu sản phẩm cho ảnh mới. Hệ thống sẽ gắn ảnh vào variant đại diện của màu đó.</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+            <div class="space-y-2 md:col-span-2">
+                <label class="block font-label-caps text-label-caps text-on-surface-variant uppercase tracking-widest">Màu sản phẩm</label>
+                <select name="ColorID" asp-items="Model.Upload.Colors" class="w-full bg-surface-container-low border-b border-x-0 border-t-0 border-outline-variant px-4 py-3 font-body-md text-body-md text-on-background focus:ring-0 focus:border-primary transition-colors"></select>
+            </div>
+            <div class="space-y-2">
+                <label class="block font-label-caps text-label-caps text-on-surface-variant uppercase tracking-widest">Thứ tự bắt đầu</label>
+                <input name="DisplayOrder" type="number" min="1" value="@Model.Upload.DisplayOrder" class="w-full bg-surface-container-low border-b border-x-0 border-t-0 border-outline-variant px-4 py-3 font-body-md text-body-md text-on-background focus:ring-0 focus:border-primary transition-colors" />
+            </div>
+        </div>
+
+        <div class="relative border border-dashed border-primary/40 bg-surface-container-low rounded-lg p-12 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-surface-container transition-colors group mb-6">
+            <input name="ImageFiles" id="imageFiles" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" type="file" multiple required />
+            <div class="w-16 h-16 rounded-full bg-surface mb-4 flex items-center justify-center shadow-sm text-primary group-hover:scale-105 transition-transform duration-300">
+                <span class="material-symbols-outlined text-[32px]">cloud_upload</span>
+            </div>
+            <p class="font-body-lg text-body-lg text-primary mb-1">Nhấn để chọn file ảnh</p>
+            <p class="font-body-sm text-body-sm text-on-surface-variant">Hỗ trợ: JPEG, PNG, WEBP, GIF. Có thể chọn nhiều ảnh cùng lúc.</p>
+        </div>
+
+        <div id="filePreviewContainer" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 mb-6 hidden"></div>
+
+        <div class="flex justify-end">
+            <button type="submit" class="bg-primary text-on-primary px-8 py-2.5 rounded font-label-caps text-label-caps transition-colors hover:bg-primary-container shadow-sm flex items-center gap-2 uppercase tracking-widest">
+                <span class="material-symbols-outlined text-[18px]">upload</span>
+                Tải ảnh lên
+            </button>
+        </div>
+    </form>
+
+    <form asp-action="UpdateImageOrders" method="post" class="mb-24" id="imageOrderForm">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="productId" value="@Model.Upload.ProductID" />
+        <input type="hidden" name="returnUrl" value="@returnUrl" />
+
+        <div class="flex items-center justify-between gap-4 mb-6">
+            <h4 class="font-headline-md text-headline-md text-on-background">Thư viện ảnh (@Model.Images.Count)</h4>
+            @if (Model.Images.Any())
+            {
+                <button type="submit" class="bg-primary text-on-primary px-6 py-2.5 rounded font-label-caps text-label-caps transition-colors hover:bg-primary-container shadow-sm flex items-center gap-2 uppercase tracking-widest">
+                    <span class="material-symbols-outlined text-[18px]">save</span>
+                    Lưu thứ tự
+                </button>
+            }
+        </div>
+
+        @if (!Model.Images.Any())
+        {
+            <div class="rounded-lg border border-dashed border-outline-variant bg-surface-container-low px-6 py-12 text-center text-on-surface-variant">
+                Chưa có ảnh nào cho sản phẩm này.
+            </div>
+        }
+        else
+        {
+            <div class="space-y-10">
+                @foreach (var group in Model.ImageGroups)
+                {
+                    <section class="border border-outline-variant bg-surface rounded-xl overflow-hidden shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
+                        <div class="flex items-center gap-3 border-b border-outline-variant bg-background px-5 py-4">
+                            <span class="h-6 w-6 rounded-full border border-outline-variant" style="background:@group.HexCode"></span>
+                            <div>
+                                <h5 class="font-headline-sm text-headline-sm text-on-background">@group.ColorName</h5>
+                                <p class="font-body-sm text-body-sm text-on-surface-variant">@group.Images.Count ảnh</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 p-5" data-sortable-list data-color-id="@group.ColorID">
+                            @foreach (var image in group.Images)
+                            {
+                                var currentIndex = imageIndex++;
+                                <article class="border border-outline-variant bg-surface rounded flex flex-col overflow-hidden relative group transition-all duration-150"
+                                         draggable="false"
+                                         data-sortable-item
+                                         data-image-id="@image.ImageID">
+                                    <input type="hidden" name="images[@currentIndex].ImageID" value="@image.ImageID" data-image-id-input />
+
+                                    <div class="aspect-[4/5] bg-surface-container-high relative overflow-hidden">
+                                        @if (image.DisplayOrder == group.Images.Min(x => x.DisplayOrder))
+                                        {
+                                            <div class="absolute top-3 left-3 z-10 bg-primary/90 backdrop-blur px-2 py-1 text-[10px] uppercase tracking-widest text-on-primary border border-outline-variant/30">Ảnh đầu tiên</div>
+                                        }
+                                        @if (image.IsMain)
+                                        {
+                                            <div class="absolute top-10 left-3 z-10 bg-surface/90 backdrop-blur px-2 py-1 text-[10px] uppercase tracking-widest text-primary border border-outline-variant/30">Đại diện</div>
+                                        }
+
+                                        <img alt="@image.ColorName" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" src="@image.ImageURL" />
+
+                                        <div class="absolute top-3 right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity z-10">
+                                            <button type="button"
+                                                    class="w-8 h-8 bg-surface/90 backdrop-blur rounded-full flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors border border-outline-variant/30 shadow-sm cursor-grab active:cursor-grabbing"
+                                                    data-drag-handle
+                                                    title="Kéo thả để sắp xếp">
+                                                <span class="material-symbols-outlined text-[18px]">drag_indicator</span>
+                                            </button>
+                                            <button type="submit"
+                                                    formaction="@Url.Action("SetThumbnail")"
+                                                    formmethod="post"
+                                                    name="imageUrl"
+                                                    value="@image.ImageURL"
+                                                    class="w-8 h-8 bg-surface/90 backdrop-blur rounded-full flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors border border-outline-variant/30 shadow-sm"
+                                                    title="Đặt làm ảnh đại diện">
+                                                <span class="material-symbols-outlined text-[18px]">star</span>
+                                            </button>
+                                            <button type="submit"
+                                                    formaction="@Url.Action("DeleteImage")"
+                                                    formmethod="post"
+                                                    name="id"
+                                                    value="@image.ImageID"
+                                                    onclick="return confirm('Bạn có chắc muốn xóa ảnh này?');"
+                                                    class="w-8 h-8 bg-surface/90 backdrop-blur rounded-full flex items-center justify-center text-on-surface-variant hover:text-error transition-colors border border-outline-variant/30 shadow-sm"
+                                                    title="Xóa ảnh">
+                                                <span class="material-symbols-outlined text-[18px]">delete</span>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div class="p-5 flex flex-col gap-4 bg-background">
+                                        <div class="flex items-center gap-2">
+                                            <button type="button"
+                                                    class="h-9 w-9 rounded border border-outline-variant text-on-surface-variant hover:bg-surface-container hover:text-primary disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant transition-colors grid place-items-center"
+                                                    data-move-up
+                                                    title="Đưa ảnh lên trước">
+                                                <span class="material-symbols-outlined text-[18px]">keyboard_arrow_up</span>
+                                            </button>
+                                            <button type="button"
+                                                    class="h-9 w-9 rounded border border-outline-variant text-on-surface-variant hover:bg-surface-container hover:text-primary disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant transition-colors grid place-items-center"
+                                                    data-move-down
+                                                    title="Đưa ảnh xuống sau">
+                                                <span class="material-symbols-outlined text-[18px]">keyboard_arrow_down</span>
+                                            </button>
+                                            <span class="ml-auto rounded-full bg-surface-container px-3 py-1 text-xs uppercase tracking-widest text-on-surface-variant">
+                                                Kéo thả
+                                            </span>
+                                        </div>
+                                        <div class="space-y-2">
+                                            <label class="font-label-caps text-label-caps text-on-surface-variant uppercase tracking-widest">Mau ảnh</label>
+                                            <select name="images[@currentIndex].ColorID" class="w-full bg-transparent border border-outline-variant rounded px-3 py-2 font-body-sm text-body-sm text-on-background focus:ring-0 focus:border-primary" data-color-input>
+                                                @foreach (var option in colorOptions)
+                                                {
+                                                    if (option.Value == image.ColorID.ToString())
+                                                    {
+                                                        <option value="@option.Value" selected>@option.Text</option>
+                                                    }
+                                                    else
+                                                    {
+                                                        <option value="@option.Value">@option.Text</option>
+                                                    }
+                                                }
+                                            </select>
+                                        </div>
+                                        <div class="space-y-2">
+                                            <label class="font-label-caps text-label-caps text-on-surface-variant uppercase tracking-widest">Thứ tự trong màu</label>
+                                            <input name="images[@currentIndex].DisplayOrder"
+                                                   class="w-full bg-surface-container-low border border-outline-variant rounded px-3 py-2 font-body-sm text-body-sm text-on-background focus:ring-0 focus:border-primary"
+                                                   type="number"
+                                                   min="1"
+                                                   value="@image.DisplayOrder"
+                                                   data-display-order
+                                                   readonly />
+                                        </div>
+                                        <p class="font-body-xs text-body-xs text-on-surface-variant truncate" title="@image.VariantName">@image.VariantName</p>
+                                    </div>
+                                </article>
+                            }
+                        </div>
+                    </section>
+                }
+            </div>
+        }
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        let selectedFiles = [];
+        const inputElement = document.getElementById('imageFiles');
+        const container = document.getElementById('filePreviewContainer');
+
+        if (inputElement && container) {
+            inputElement.addEventListener('change', function() {
+                if (this.files && this.files.length > 0) {
+                    Array.from(this.files).forEach(file => selectedFiles.push(file));
+                }
+                renderPreviews();
+            });
+        }
+
+        function renderPreviews() {
+            container.innerHTML = '';
+
+            if (selectedFiles.length > 0) {
+                container.classList.remove('hidden');
+
+                const dt = new DataTransfer();
+                selectedFiles.forEach(file => dt.items.add(file));
+                inputElement.files = dt.files;
+
+                selectedFiles.forEach((file, index) => {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const div = document.createElement('div');
+                        div.className = 'relative aspect-square rounded-lg overflow-hidden border border-outline-variant group';
+                        div.innerHTML = `
+                            <img src="${e.target.result}" class="w-full h-full object-cover" alt="" />
+                            <div class="absolute bottom-0 inset-x-0 bg-background/80 backdrop-blur-sm text-[10px] p-1 truncate" title="${file.name}">${file.name}</div>
+                            <button type="button" class="absolute top-1 right-1 w-6 h-6 bg-error/90 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-xs" onclick="removeFile(${index})" title="Xóa ảnh nay">
+                                <span class="material-symbols-outlined text-[14px]">close</span>
+                            </button>
+                        `;
+                        container.appendChild(div);
+                    };
+                    reader.readAsDataURL(file);
+                });
+            } else {
+                container.classList.add('hidden');
+                inputElement.value = '';
+            }
+        }
+
+        window.removeFile = function(index) {
+            selectedFiles.splice(index, 1);
+            renderPreviews();
+        };
+
+        function syncImageInputNames() {
+            document.querySelectorAll('[data-sortable-item]').forEach((item, index) => {
+                const imageIdInput = item.querySelector('[data-image-id-input]');
+                const colorInput = item.querySelector('[data-color-input]');
+                const displayOrderInput = item.querySelector('[data-display-order]');
+
+                if (imageIdInput) imageIdInput.name = `images[${index}].ImageID`;
+                if (colorInput) colorInput.name = `images[${index}].ColorID`;
+                if (displayOrderInput) displayOrderInput.name = `images[${index}].DisplayOrder`;
+            });
+        }
+
+        function updateDisplayOrders(list) {
+            const items = list.querySelectorAll('[data-sortable-item]');
+
+            items.forEach((item, index) => {
+                const input = item.querySelector('[data-display-order]');
+                if (input) input.value = index + 1;
+
+                const upButton = item.querySelector('[data-move-up]');
+                const downButton = item.querySelector('[data-move-down]');
+                if (upButton) upButton.disabled = index === 0;
+                if (downButton) downButton.disabled = index === items.length - 1;
+            });
+
+            syncImageInputNames();
+        }
+
+        function getDragAfterElement(container, y) {
+            const draggableElements = [...container.querySelectorAll('[data-sortable-item]:not(.is-dragging)')];
+
+            return draggableElements.reduce((closest, child) => {
+                const box = child.getBoundingClientRect();
+                const offset = y - box.top - box.height / 2;
+                if (offset < 0 && offset > closest.offset) {
+                    return { offset, element: child };
+                }
+                return closest;
+            }, { offset: Number.NEGATIVE_INFINITY, element: null }).element;
+        }
+
+        document.querySelectorAll('[data-sortable-list]').forEach(list => {
+            let draggedItem = null;
+
+            updateDisplayOrders(list);
+
+            list.addEventListener('pointerdown', event => {
+                const handle = event.target.closest('[data-drag-handle]');
+                if (!handle) return;
+
+                const item = handle.closest('[data-sortable-item]');
+                if (item) item.draggable = true;
+            });
+
+            list.addEventListener('pointerup', event => {
+                const item = event.target.closest('[data-sortable-item]');
+                if (item && !item.classList.contains('is-dragging')) item.draggable = false;
+            });
+
+            list.addEventListener('dragstart', event => {
+                const item = event.target.closest('[data-sortable-item]');
+                if (!item) return;
+
+                draggedItem = item;
+                item.classList.add('is-dragging', 'opacity-50', 'scale-[0.98]', 'ring-2', 'ring-primary');
+                event.dataTransfer.effectAllowed = 'move';
+                event.dataTransfer.setData('text/plain', item.dataset.imageId || '');
+            });
+
+            list.addEventListener('dragend', () => {
+                if (draggedItem) {
+                    draggedItem.classList.remove('is-dragging', 'opacity-50', 'scale-[0.98]', 'ring-2', 'ring-primary');
+                }
+                draggedItem = null;
+                list.querySelectorAll('[data-sortable-item]').forEach(item => item.draggable = false);
+                updateDisplayOrders(list);
+            });
+
+            list.addEventListener('dragover', event => {
+                event.preventDefault();
+                if (!draggedItem) return;
+
+                const afterElement = getDragAfterElement(list, event.clientY);
+                if (afterElement == null) {
+                    list.appendChild(draggedItem);
+                } else {
+                    list.insertBefore(draggedItem, afterElement);
+                }
+            });
+
+            list.addEventListener('click', event => {
+                const item = event.target.closest('[data-sortable-item]');
+                if (!item) return;
+
+                if (event.target.closest('[data-move-up]')) {
+                    event.preventDefault();
+                    const previous = item.previousElementSibling;
+                    if (previous?.matches('[data-sortable-item]')) {
+                        list.insertBefore(item, previous);
+                        updateDisplayOrders(list);
+                    }
+                }
+
+                if (event.target.closest('[data-move-down]')) {
+                    event.preventDefault();
+                    const next = item.nextElementSibling;
+                    if (next?.matches('[data-sortable-item]')) {
+                        list.insertBefore(next, item);
+                        updateDisplayOrders(list);
+                    }
+                }
+            });
+        });
+
+        const imageOrderForm = document.getElementById('imageOrderForm');
+        if (imageOrderForm) {
+            imageOrderForm.addEventListener('submit', () => {
+                document.querySelectorAll('[data-sortable-list]').forEach(updateDisplayOrders);
+                syncImageInputNames();
+            });
+        }
+    </script>
+}
+

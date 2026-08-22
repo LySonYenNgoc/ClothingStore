@@ -1,0 +1,71 @@
+version: '3.8'
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: clothingstore_web
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ConnectionStrings__DefaultConnection=Server=sqlserver;Database=WEB_CUAHANGQUANAO;User Id=sa;Password=${DB_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=True
+      - Redis__ConnectionString=redis:6379
+      - GhnSettings__Token=${GHN_TOKEN}
+      - GhnSettings__ShopId=${GHN_SHOP_ID}
+      - GhnSettings__WebhookSecret=${GHN_WEBHOOK_SECRET}
+      - PaymentGateways__VNPay__HashSecret=${VNPAY_SECRET}
+      - PaymentGateways__Momo__SecretKey=${MOMO_SECRET_KEY}
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - ecommerce_network
+    restart: unless-stopped
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: clothingstore_sql
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=${DB_PASSWORD}
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlvolume:/var/opt/mssql
+    healthcheck:
+      test: ["CMD", "/opt/mssql-tools/bin/sqlcmd", "-U", "sa", "-P", "${DB_PASSWORD}", "-Q", "SELECT 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ecommerce_network
+    restart: unless-stopped
+
+  redis:
+    image: redis:latest
+    container_name: clothingstore_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisvolume:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ecommerce_network
+    restart: unless-stopped
+
+volumes:
+  sqlvolume:
+  redisvolume:
+
+networks:
+  ecommerce_network:
+    driver: bridge

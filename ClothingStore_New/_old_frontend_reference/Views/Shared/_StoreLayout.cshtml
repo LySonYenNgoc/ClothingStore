@@ -1,0 +1,768 @@
+@using ClothingStore.Services
+@using ClothingStore.Repositories
+@using System.Security.Claims
+@inject ICartService CartService
+@inject IProductRepository ProductRepository
+@{
+    var navigationCategories = await ProductRepository.GetActiveCategoriesAsync();
+    var bodyClass = ViewData["BodyClass"] as string ?? string.Empty;
+    var isHomePage = bodyClass.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Contains("aw-home-page", StringComparer.OrdinalIgnoreCase);
+}
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>@ViewData["Title"] | WearWhatever</title>
+    <!-- Tailwind CSS v3 CDN -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500&family=Playfair+Display:ital,wght@0,500;1,500&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/alwayswonder-clone.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['Kanit', 'sans-serif'],
+                        sans: ['Kanit', 'sans-serif'],
+                        "display-lg": ["Kanit"],
+                        "body-lg": ["Kanit"],
+                        "body-md": ["Kanit"],
+                        "display-lg-mobile": ["Kanit"],
+                        "headline-lg-mobile": ["Kanit"],
+                        "body-sm": ["Kanit"],
+                        "label-caps": ["Kanit"],
+                        "headline-lg": ["Kanit"],
+                        "headline-md": ["Kanit"]
+                    },
+                    fontSize: {
+                        "display-lg": ["64px", { "lineHeight": "72px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "display-lg-mobile": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+                        "headline-lg-mobile": ["32px", { "lineHeight": "40px", "fontWeight": "600" }],
+                        "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "label-caps": ["12px", { "lineHeight": "16px", "letterSpacing": "0.1em", "fontWeight": "600" }],
+                        "headline-lg": ["40px", { "lineHeight": "48px", "fontWeight": "600" }],
+                        "headline-md": ["28px", { "lineHeight": "36px", "fontWeight": "500" }]
+                    },
+                    spacing: {
+                        "margin-desktop": "64px",
+                        "gutter": "24px",
+                        "base": "8px",
+                        "section-gap": "120px",
+                        "margin-mobile": "20px"
+                    },
+                    colors: {
+                        'brand-cream': '#F9F7F2',
+                        'brand-brown': '#6B4F3F',
+                        'brand-dark-brown': '#523B2F',
+                        'brand-lavender': '#E2D8E8',
+                        'brand-green-muted': '#A4B494',
+                        "primary-container": "#6f4e37",
+                        "surface-container-lowest": "#ffffff",
+                        "on-tertiary-fixed": "#1b1c19",
+                        "inverse-surface": "#303030",
+                        "surface-variant": "#e4e2e1",
+                        "surface-tint": "#79573f",
+                        "surface-bright": "#fbf9f8",
+                        "surface": "#fbf9f8",
+                        "outline": "#82746d",
+                        "on-secondary": "#ffffff",
+                        "secondary": "#53634a",
+                        "outline-variant": "#d4c3ba",
+                        "on-primary": "#ffffff",
+                        "secondary-fixed-dim": "#bbccae",
+                        "on-tertiary-container": "#cbcac5",
+                        "primary-fixed-dim": "#eabda0",
+                        "surface-container-high": "#eae8e7",
+                        "surface-container": "#f0eded",
+                        "on-error-container": "#93000a",
+                        "on-background": "#1b1c1c",
+                        "primary-fixed": "#ffdcc6",
+                        "on-tertiary": "#ffffff",
+                        "on-error": "#ffffff",
+                        "tertiary": "#3e3e3b",
+                        "surface-dim": "#dcd9d9",
+                        "surface-container-highest": "#e4e2e1",
+                        "inverse-primary": "#eabda0",
+                        "on-surface-variant": "#50453e",
+                        "inverse-on-surface": "#f3f0f0",
+                        "tertiary-container": "#555552",
+                        "on-secondary-fixed": "#121f0c",
+                        "on-tertiary-fixed-variant": "#474744",
+                        "on-surface": "#1b1c1c",
+                        "surface-container-low": "#f6f3f2",
+                        "on-secondary-container": "#596950",
+                        "secondary-fixed": "#d6e8c9",
+                        "on-primary-fixed-variant": "#5f402a",
+                        "secondary-container": "#d6e8c9",
+                        "primary": "#553722",
+                        "on-primary-fixed": "#2d1604",
+                        "on-primary-container": "#eec1a4",
+                        "error-container": "#ffdad6",
+                        "tertiary-fixed": "#e4e2dd",
+                        "tertiary-fixed-dim": "#c8c6c2",
+                        "on-secondary-fixed-variant": "#3c4b34",
+                        "error": "#ba1a1a",
+                        "background": "#fbf9f8"
+                    }
+                }
+            }
+        }
+    </script>
+    <style data-purpose="custom-typography">
+        body { font-family: "Kanit", Helvetica, Arial, sans-serif; color: #6d4b33; }
+        h1, h2, h3, .serif-font { font-family: "Playfair Display", Georgia, serif; }
+        /* Smooth transitions for interactive elements */
+        a, button {
+            transition: all 0.2s ease-in-out;
+        }
+    </style>
+    @await RenderSectionAsync("Head", required: false)
+</head>
+<body class="bg-brand-cream aw-store @bodyClass">
+    @if (isHomePage)
+    {
+        <div class="aw-announcement">MIỄN PHÍ VẬN CHUYỂN CHO ĐƠN HÀNG TỪ 500.000Đ</div>
+    }
+    <!-- BEGIN: MainHeader -->
+    <header class="bg-white border-b border-gray-100 sticky top-0 z-50 aw-header">
+        <div class="aw-header-inner">
+            <div class="aw-header-row">
+                <a class="aw-wordmark" asp-controller="Home" asp-action="Index">WearWhatever</a>
+                <nav class="aw-nav" id="store-navigation" aria-label="Điều hướng chính">
+                    <a asp-controller="Home" asp-action="ShopAll">Shop All</a>
+
+                    <div class="aw-nav-dropdown" id="collections-navigation">
+                        <div class="aw-nav-dropdown__heading">
+                            <a asp-controller="Home" asp-action="Collections">Collections</a>
+                            <button type="button"
+                                    class="aw-nav-dropdown__trigger"
+                                    aria-label="Mở danh sách bộ sưu tập"
+                                    aria-expanded="false"
+                                    aria-controls="collections-dropdown"
+                                    onclick="toggleCollectionsMenu(event)">
+                                <svg viewBox="0 0 12 8" aria-hidden="true">
+                                    <path d="m1 1 5 5 5-5" />
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="aw-nav-dropdown__menu" id="collections-dropdown">
+                            @foreach (var category in navigationCategories)
+                            {
+                                <a asp-controller="Home"
+                                   asp-action="ShopAll"
+                                   asp-route-categoryId="@category.CategoryID">
+                                    @category.CategoryName
+                                </a>
+                            }
+                        </div>
+                    </div>
+
+                    <a asp-controller="Home" asp-action="About">About Us</a>
+                    <a asp-controller="OrderTracking" asp-action="Index">Check Order</a>
+                </nav>
+                <div class="aw-header-icons">
+                    <button type="button" aria-label="Tìm kiếm" class="aw-icon-button" onclick="toggleStoreSearch()">
+                        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M47.16 28.58A18.58 18.58 0 1 1 28.58 10a18.58 18.58 0 0 1 18.58 18.58M54 54 41.94 42" /></svg>
+                    </button>
+                    <div class="relative" id="account-dropdown-container">
+                        <button id="account-dropdown-button" aria-label="Tài khoản" class="aw-icon-button" onclick="document.getElementById('account-dropdown-menu').classList.toggle('hidden');">
+                            <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M35 39.84v-2.53c3.3-1.91 6-6.66 6-11.42 0-7.63 0-13.82-9-13.82s-9 6.19-9 13.82c0 4.76 2.7 9.51 6 11.42v2.53c-10.18.85-18 6-18 12.16h42c0-6.19-7.82-11.31-18-12.16" /></svg>
+                            @if (User.Identity?.IsAuthenticated == true)
+                            {
+                                var fullName = User.Claims.FirstOrDefault(c => c.Type == "FullName")?.Value;
+                                <span class="sr-only">@(fullName ?? User.Identity.Name)</span>
+                            }
+                        </button>
+                        <!-- Dropdown Menu -->
+                        <div id="account-dropdown-menu" class="absolute right-0 mt-2 w-48 bg-white border border-gray-100 rounded-md shadow-lg hidden z-50">
+                            <div class="py-1">
+                                @if (User.Identity?.IsAuthenticated == true)
+                                {
+                                    @if (Context.HasPermission("Dashboard.View"))
+                                    {
+                                        <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="block px-4 py-2 text-sm text-brand-brown font-bold bg-brand-cream/50 hover:bg-brand-cream hover:text-brand-dark-brown border-b border-gray-100">Quản trị hệ thống</a>
+                                    }
+                                    @if (User.IsInRole("Admin"))
+                                    {
+                                        <a asp-area="" asp-controller="SupportChat" asp-action="Admin" class="block px-4 py-2 text-sm text-brand-brown hover:bg-brand-cream">Hỗ trợ khách hàng</a>
+                                    }
+                                    @if (User.IsInRole("Shipper"))
+                                    {
+                                        <a asp-area="Shipper" asp-controller="Shipper" asp-action="Dashboard" class="block px-4 py-2 text-sm text-brand-brown font-bold bg-brand-cream/50 hover:bg-brand-cream hover:text-brand-dark-brown border-b border-gray-100">Khu vực Shipper</a>
+                                    }
+                                    <a asp-controller="CustomerAccount" asp-action="Index" class="block px-4 py-2 text-sm text-gray-700 hover:bg-brand-cream hover:text-brand-brown">Tài khoản của tôi</a>
+                                    <a asp-controller="CustomerAccount" asp-action="Orders" class="block px-4 py-2 text-sm text-gray-700 hover:bg-brand-cream hover:text-brand-brown">Đơn hàng của tôi</a>
+                                    <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                                        <button type="submit" class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-brand-cream hover:text-brand-brown">Đăng xuất</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <a asp-controller="Account" asp-action="Login" class="block px-4 py-2 text-sm text-gray-700 hover:bg-brand-cream hover:text-brand-brown">Đăng nhập</a>
+                                    <a asp-controller="Account" asp-action="Register" class="block px-4 py-2 text-sm text-gray-700 hover:bg-brand-cream hover:text-brand-brown">Đăng ký</a>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" aria-label="Mở giỏ hàng" class="aw-icon-button aw-cart-button" id="cart-drawer-button">
+                        <div id="cart-anchor">
+                            <svg id="cart-icon-svg" viewBox="0 0 64 64" aria-hidden="true"><path d="M24.23 18c0-7.75 3.92-14 8.75-14s8.74 6.29 8.74 14m-26.98 0h36.51l3.59 36.73h-43.7Z" /></svg>
+                            @{ var storeCart = await CartService.GetCartAsync(); var cartCount = storeCart.TotalItems; }
+                            <span id="cart-badge" class="aw-cart-badge @(cartCount > 0 ? "" : "hidden")">@cartCount</span>
+                        </div>
+                    </button>
+                    <button type="button" aria-label="Mở menu" class="aw-icon-button aw-menu-button" onclick="toggleStoreMenu()">
+                        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M7 15h51M7 32h43M7 49h51" /></svg>
+                    </button>
+                </div>
+            </div>
+            <div class="aw-search-panel hidden" id="search-container-desktop">
+                <form method="get" asp-controller="Products" asp-action="Search" class="aw-search-form">
+                    <input type="search" name="keyword" id="search-input-desktop" autocomplete="off" value="@Context.Request.Query["keyword"]" placeholder="Tìm kiếm" />
+                    <button type="submit" aria-label="Tìm kiếm">
+                        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M47.16 28.58A18.58 18.58 0 1 1 28.58 10a18.58 18.58 0 0 1 18.58 18.58M54 54 41.94 42" /></svg>
+                    </button>
+                </form>
+                <ul id="search-suggestions-desktop" class="aw-search-suggestions hidden" role="listbox"></ul>
+            </div>
+        </div>
+    </header>
+    <!-- END: MainHeader -->
+
+    <main class="aw-main">
+        @if (TempData["Success"] is string success)
+        {
+            <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative container mx-auto mt-4" role="alert">
+                <span class="block sm:inline">@success</span>
+            </div>
+        }
+        @if (TempData["Error"] is string error)
+        {
+            <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative container mx-auto mt-4" role="alert">
+                <span class="block sm:inline">@error</span>
+            </div>
+        }
+        
+        @RenderBody()
+    </main>
+
+    <!-- BEGIN: Footer -->
+    <footer class="aw-footer">
+        <div class="aw-footer-grid aw-footer-grid--navigation">
+            <section class="aw-footer-column">
+                <h3>Sitemap</h3>
+                <a asp-controller="Home" asp-action="ShopAll">Shop all</a>
+                <a asp-controller="Home" asp-action="Collections">Collections</a>
+                <a asp-controller="Home" asp-action="About">About</a>
+            </section>
+
+            <section class="aw-footer-column">
+                <h3>Customer</h3>
+                <a asp-controller="OrderTracking" asp-action="Index">How to Order</a>
+                <span title="Trang Contact chưa có route trong project">Contact</span>
+            </section>
+
+            <section class="aw-footer-column">
+                <h3>Policy</h3>
+                <span title="Trang Privacy Policy chưa có route trong project">Privacy Policy</span>
+            </section>
+
+            <section class="aw-footer-column aw-footer-social">
+                <h3>Get in touch</h3>
+                <p>Follow us</p>
+                <div class="aw-footer-social__icons" aria-label="Mạng xã hội">
+                    <span title="Chưa cấu hình URL X" aria-label="X">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M5 4l14 16M19 4 5 20" />
+                        </svg>
+                    </span>
+                    <span title="Chưa cấu hình URL Instagram" aria-label="Instagram">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
+                            <circle cx="12" cy="12" r="4" />
+                            <circle cx="17.4" cy="6.7" r=".8" class="aw-footer-social__dot" />
+                        </svg>
+                    </span>
+                    <span title="Chưa cấu hình URL Facebook" aria-label="Facebook">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M14 21v-8h3l.5-3H14V8.2c0-.9.3-1.7 1.8-1.7H18V3.8c-.4-.1-1.6-.2-2.8-.2-2.8 0-4.7 1.7-4.7 4.8V10H8v3h2.5v8" />
+                        </svg>
+                    </span>
+                </div>
+            </section>
+        </div>
+        <div class="aw-footer-bottom">
+            <span>© @DateTime.Now.Year WearWhatever</span>
+            <span>Made for everyday wonder.</span>
+        </div>
+    </footer>
+    <!-- END: Footer -->
+
+    <div class="aw-cart-overlay" id="cart-drawer-overlay" aria-hidden="true"></div>
+    <aside class="aw-cart-drawer" id="cart-drawer" aria-hidden="true" aria-labelledby="cart-drawer-title">
+        <div class="aw-cart-drawer__header">
+            <h2 id="cart-drawer-title">Giỏ hàng</h2>
+            <button type="button" id="cart-drawer-close" aria-label="Đóng giỏ hàng">×</button>
+        </div>
+        <div class="aw-cart-drawer__items" id="cart-drawer-items">
+            @if (storeCart.IsEmpty)
+            {
+                <p class="aw-cart-drawer__empty">Giỏ hàng của bạn đang trống.</p>
+            }
+            else
+            {
+                @foreach (var item in storeCart.Items)
+                {
+                    <article class="aw-cart-drawer__item" data-cart-item-id="@item.CartItemID">
+                        <img src="@(string.IsNullOrWhiteSpace(item.ThumbnailUrl) ? Url.Content("~/images/placeholder.jpg") : item.ThumbnailUrl)" alt="@item.ProductName" />
+                        <div>
+                            <h3>@item.ProductName</h3>
+                            <p>@item.ColorName · @item.SizeCode</p>
+                            <p>@item.Quantity × @item.UnitPrice.ToString("N0")₫</p>
+                        </div>
+                        <form asp-controller="Cart" asp-action="Remove" method="post" class="aw-cart-drawer__remove-form">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="cartItemId" value="@item.CartItemID" />
+                            <button type="submit" aria-label="Xóa @item.ProductName">×</button>
+                        </form>
+                    </article>
+                }
+            }
+        </div>
+        <div class="aw-cart-drawer__summary">
+            <div><span>Tạm tính</span><strong id="cart-drawer-subtotal">@storeCart.SubTotal.ToString("N0")₫</strong></div>
+            <p>Phí vận chuyển và thuế được tính khi thanh toán.</p>
+            <a asp-controller="Checkout" asp-action="Index">Thanh toán</a>
+            <a asp-controller="Cart" asp-action="Index" class="aw-cart-drawer__view-cart">Xem giỏ hàng</a>
+        </div>
+    </aside>
+
+    <div class="aw-quick-view" id="quick-view-modal" aria-hidden="true">
+        <div class="aw-quick-view__backdrop" data-quick-view-close></div>
+        <section class="aw-quick-view__dialog" role="dialog" aria-modal="true" aria-labelledby="quick-view-title">
+            <button type="button" class="aw-quick-view__close" data-quick-view-close aria-label="Đóng xem nhanh">×</button>
+            <div class="aw-quick-view__media">
+                <div class="aw-quick-view__gallery" id="quick-view-gallery">
+                    <div class="aw-quick-view__slide">
+                        <img src="~/images/placeholder.jpg" alt="" />
+                    </div>
+                </div>
+            </div>
+            <div class="aw-quick-view__content">
+                <p class="aw-quick-view__breadcrumb" id="quick-view-category"></p>
+                <h2 id="quick-view-title">Sản phẩm</h2>
+                <div class="aw-quick-view__price" id="quick-view-price"></div>
+                <p class="aw-quick-view__description" id="quick-view-description"></p>
+
+                <form asp-controller="Cart" asp-action="Add" method="post" id="quick-view-cart-form">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="VariantID" id="quick-view-variant-id" />
+
+                    <fieldset class="aw-quick-view__options">
+                        <legend>Màu sắc: <span id="quick-view-color-label"></span></legend>
+                        <div id="quick-view-colors"></div>
+                    </fieldset>
+
+                    <fieldset class="aw-quick-view__options">
+                        <legend>Kích thước: <span id="quick-view-size-label"></span></legend>
+                        <div id="quick-view-sizes"></div>
+                    </fieldset>
+
+                    <div class="aw-quick-view__stock" id="quick-view-stock"></div>
+                    <label class="aw-quick-view__quantity">
+                        <span>Số lượng</span>
+                        <span>
+                            <button type="button" data-quick-view-qty="-1">−</button>
+                            <input type="number" name="Quantity" id="quick-view-quantity" value="1" min="1" />
+                            <button type="button" data-quick-view-qty="1">+</button>
+                        </span>
+                    </label>
+
+                    <button type="submit" class="aw-quick-view__add" id="quick-view-add">Add to cart</button>
+                </form>
+                <a class="aw-quick-view__detail-link" id="quick-view-detail-link" asp-controller="Home" asp-action="ShopAll">Xem chi tiết sản phẩm</a>
+            </div>
+        </section>
+    </div>
+
+    @await RenderSectionAsync("Scripts", required: false)
+    
+    <script>
+        function toggleStoreSearch() {
+            const panel = document.getElementById('search-container-desktop');
+            const input = document.getElementById('search-input-desktop');
+            panel?.classList.toggle('hidden');
+            if (panel && !panel.classList.contains('hidden')) {
+                window.setTimeout(() => input?.focus(), 80);
+            }
+        }
+
+        function toggleStoreMenu() {
+            document.getElementById('store-navigation')?.classList.toggle('is-open');
+        }
+
+        function toggleCollectionsMenu(event) {
+            event?.stopPropagation();
+            const dropdown = document.getElementById('collections-navigation');
+            const trigger = dropdown?.querySelector('.aw-nav-dropdown__trigger');
+            const isOpen = dropdown?.classList.toggle('is-open') ?? false;
+            trigger?.setAttribute('aria-expanded', String(isOpen));
+        }
+
+        // Handle clicking outside the account dropdown to close it
+        document.addEventListener('click', function(event) {
+            var container = document.getElementById('account-dropdown-container');
+            var menu = document.getElementById('account-dropdown-menu');
+            if (container && menu && !container.contains(event.target)) {
+                menu.classList.add('hidden');
+            }
+
+            var collections = document.getElementById('collections-navigation');
+            if (collections && !collections.contains(event.target)) {
+                collections.classList.remove('is-open');
+                collections.querySelector('.aw-nav-dropdown__trigger')?.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        // Search Autocomplete with LocalStorage & Trending
+        document.addEventListener('DOMContentLoaded', function() {
+            const searchInput = document.getElementById('search-input-desktop');
+            const searchSuggestions = document.getElementById('search-suggestions-desktop');
+            const searchContainer = document.getElementById('search-container-desktop');
+            const searchForm = searchContainer.querySelector('form');
+            
+            if (!searchInput || !searchSuggestions || !searchContainer) return;
+            
+            let debounceTimer;
+            let abortController = null;
+            let lastKeyword = '';
+            let currentRequestId = 0;
+            const suggestionCache = new Map();
+            const MAX_CACHE_SIZE = 20;
+            let activeIndex = -1;
+            let trendingSearches = [];
+            
+            const currentUserId = '@(User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier) ?? "guest")';
+            const recentSearchesKey = `recentSearches_${currentUserId}`;
+            
+            // Save search to local storage on submit
+            searchForm.addEventListener('submit', function() {
+                const kw = searchInput.value.trim();
+                if (kw.length >= 2) {
+                    let recents = JSON.parse(localStorage.getItem(recentSearchesKey) || '[]');
+                    recents = recents.filter(x => x.toLowerCase() !== kw.toLowerCase());
+                    recents.unshift(kw);
+                    if (recents.length > 5) recents.pop();
+                    localStorage.setItem(recentSearchesKey, JSON.stringify(recents));
+                }
+            });
+
+            // Fetch trending searches once
+            fetch('/Products/Trending')
+                .then(res => res.json())
+                .then(data => { if(data.items) trendingSearches = data.items; })
+                .catch(err => console.error(err));
+            
+            function showDropdown() {
+                searchSuggestions.classList.remove('hidden');
+            }
+            
+            function hideDropdown() {
+                searchSuggestions.classList.add('hidden');
+                activeIndex = -1;
+            }
+            
+            function formatCurrency(value) {
+                return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value);
+            }
+            
+            function renderEmptyState() {
+                searchSuggestions.innerHTML = '';
+                
+                let recents = JSON.parse(localStorage.getItem(recentSearchesKey) || '[]');
+                
+                if (recents.length > 0) {
+                    const recentHeader = document.createElement('li');
+                    recentHeader.className = 'aw-suggestion-heading';
+                    recentHeader.textContent = 'Tìm kiếm gần đây';
+                    searchSuggestions.appendChild(recentHeader);
+                    
+                    recents.forEach((item, index) => {
+                        const li = document.createElement('li');
+                        li.className = 'aw-suggestion-option';
+                        li.setAttribute('role', 'option');
+                        li.setAttribute('data-index', index);
+                        
+                        const a = document.createElement('a');
+                        a.href = `/Products/Search?keyword=${encodeURIComponent(item)}`;
+                        a.className = 'aw-suggestion-keyword';
+                        a.innerHTML = `<span class="material-symbols-outlined">history</span><span>${item}</span>`;
+                        li.appendChild(a);
+                        searchSuggestions.appendChild(li);
+                    });
+                }
+                
+                if (trendingSearches.length > 0) {
+                    const trendHeader = document.createElement('li');
+                    trendHeader.className = 'aw-suggestion-heading';
+                    trendHeader.textContent = 'Tìm kiếm phổ biến';
+                    searchSuggestions.appendChild(trendHeader);
+                    
+                    trendingSearches.forEach((item, index) => {
+                        const li = document.createElement('li');
+                        li.className = 'aw-suggestion-option';
+                        li.setAttribute('role', 'option');
+                        li.setAttribute('data-index', (recents.length || 0) + index);
+                        
+                        const a = document.createElement('a');
+                        a.href = `/Products/Search?keyword=${encodeURIComponent(item)}`;
+                        a.className = 'aw-suggestion-keyword';
+                        a.innerHTML = `<span class="material-symbols-outlined">trending_up</span><span>${item}</span>`;
+                        li.appendChild(a);
+                        searchSuggestions.appendChild(li);
+                    });
+                }
+                
+                if (recents.length === 0 && trendingSearches.length === 0) {
+                    const li = document.createElement('li');
+                    li.className = 'aw-suggestion-empty empty';
+                    li.textContent = 'Nhập từ khóa để tìm kiếm';
+                    searchSuggestions.appendChild(li);
+                }
+                
+                showDropdown();
+            }
+
+            function renderSuggestions(keyword, items) {
+                searchSuggestions.innerHTML = '';
+                
+                if (items.length === 0) {
+                    const li = document.createElement('li');
+                    li.className = 'aw-suggestion-empty empty';
+                    li.textContent = 'Không tìm thấy sản phẩm phù hợp';
+                    searchSuggestions.appendChild(li);
+                } else {
+                    const categories = items.filter(x => x.productId === 0);
+                    const products = items.filter(x => x.productId > 0);
+
+                    if (categories.length > 0) {
+                        const catHeader = document.createElement('li');
+                        catHeader.className = 'aw-suggestion-heading';
+                        catHeader.textContent = 'Danh mục';
+                        searchSuggestions.appendChild(catHeader);
+
+                        categories.forEach((item, index) => {
+                            const li = document.createElement('li');
+                            li.className = 'aw-suggestion-option';
+                            const a = document.createElement('a');
+                            a.href = `/Products/Search?keyword=${encodeURIComponent(item.name)}`;
+                            a.className = 'aw-suggestion-keyword';
+                            a.innerHTML = `<span class="material-symbols-outlined">search</span><span>${item.name}</span>`;
+                            li.appendChild(a);
+                            searchSuggestions.appendChild(li);
+                        });
+                    }
+
+                    if (products.length > 0) {
+                        const prodHeader = document.createElement('li');
+                        prodHeader.className = 'aw-suggestion-heading';
+                        prodHeader.textContent = 'Sản phẩm';
+                        searchSuggestions.appendChild(prodHeader);
+
+                        products.forEach((item, index) => {
+                            const li = document.createElement('li');
+                            li.className = 'aw-suggestion-option aw-suggestion-product';
+                            li.setAttribute('role', 'option');
+                            li.setAttribute('data-index', index);
+                            
+                            const a = document.createElement('a');
+                            a.href = `/Products/Details/${item.productSlug}`;
+                            a.className = 'aw-suggestion-product__link';
+                            
+                            if (item.thumbnailUrl) {
+                                const imgContainer = document.createElement('div');
+                                imgContainer.className = 'aw-suggestion-product__image';
+                                const img = document.createElement('img');
+                                img.src = item.thumbnailUrl;
+                                img.alt = item.name;
+                                img.className = '';
+                                imgContainer.appendChild(img);
+                                a.appendChild(imgContainer);
+                            }
+                            
+                            const infoDiv = document.createElement('div');
+                            infoDiv.className = 'aw-suggestion-product__info';
+                            
+                            const nameSpan = document.createElement('div');
+                            nameSpan.className = 'aw-suggestion-product__name';
+                            nameSpan.textContent = item.name;
+                            infoDiv.appendChild(nameSpan);
+                            
+                            const priceSpan = document.createElement('div');
+                            priceSpan.className = 'aw-suggestion-product__price';
+                            priceSpan.textContent = formatCurrency(item.price);
+                            
+                            if (item.originalPrice) {
+                                const originalSpan = document.createElement('span');
+                                originalSpan.className = 'aw-suggestion-product__old-price';
+                                originalSpan.textContent = formatCurrency(item.originalPrice);
+                                priceSpan.appendChild(originalSpan);
+                            }
+                            
+                            infoDiv.appendChild(priceSpan);
+                            a.appendChild(infoDiv);
+                            
+                            li.appendChild(a);
+                            searchSuggestions.appendChild(li);
+                        });
+                    }
+                    
+                    // Add View All link
+                    const viewAllLi = document.createElement('li');
+                    viewAllLi.className = 'aw-suggestion-view-all view-all';
+                    const viewAllA = document.createElement('a');
+                    viewAllA.href = `/Products/Search?keyword=${encodeURIComponent(keyword)}`;
+                    viewAllA.className = '';
+                    viewAllA.textContent = `Xem tất cả kết quả cho "${keyword}"`;
+                    viewAllLi.appendChild(viewAllA);
+                    searchSuggestions.appendChild(viewAllLi);
+                }
+                
+                showDropdown();
+            }
+            
+            function showLoading() {
+                searchSuggestions.innerHTML = '';
+                const li = document.createElement('li');
+                li.className = 'aw-suggestion-loading';
+                li.innerHTML = '<svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-brand-brown" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Đang tìm kiếm...';
+                searchSuggestions.appendChild(li);
+                showDropdown();
+            }
+            
+            searchInput.addEventListener('input', function() {
+                const keyword = this.value.trim();
+                
+                if (keyword === lastKeyword) return;
+                lastKeyword = keyword;
+                activeIndex = -1;
+                
+                if (keyword.length < 2) {
+                    if (abortController) abortController.abort();
+                    renderEmptyState();
+                    return;
+                }
+                
+                // Check cache
+                const cacheKey = keyword.toLowerCase();
+                if (suggestionCache.has(cacheKey)) {
+                    renderSuggestions(keyword, suggestionCache.get(cacheKey));
+                    return;
+                }
+                
+                showLoading();
+                
+                clearTimeout(debounceTimer);
+                if (abortController) {
+                    abortController.abort();
+                }
+                
+                debounceTimer = setTimeout(() => {
+                    abortController = new AbortController();
+                    const signal = abortController.signal;
+                    const reqId = ++currentRequestId;
+                    
+                    fetch(`/Products/Suggestions?keyword=${encodeURIComponent(keyword)}`, { signal })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (reqId !== currentRequestId) return;
+                            
+                            // Update cache
+                            if (suggestionCache.size >= MAX_CACHE_SIZE) {
+                                const firstKey = suggestionCache.keys().next().value;
+                                suggestionCache.delete(firstKey);
+                            }
+                            suggestionCache.set(cacheKey, data.items);
+                            
+                            // Only render if the input value still matches
+                            if (searchInput.value.trim() === keyword) {
+                                renderSuggestions(keyword, data.items);
+                            }
+                        })
+                        .catch(err => {
+                            if (err.name === 'AbortError') {
+                                console.log('Request aborted');
+                            } else {
+                                console.error('Error fetching suggestions:', err);
+                            }
+                        });
+                }, 300);
+            });
+            
+            // Keyboard navigation
+            searchInput.addEventListener('keydown', function(e) {
+                const items = searchSuggestions.querySelectorAll('li[role="option"]');
+                
+                if (searchSuggestions.classList.contains('hidden') || items.length === 0) return;
+                
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    activeIndex = (activeIndex + 1) % items.length;
+                    updateActiveItem(items);
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    activeIndex = (activeIndex - 1 + items.length) % items.length;
+                    updateActiveItem(items);
+                } else if (e.key === 'Enter' && activeIndex > -1) {
+                    e.preventDefault();
+                    items[activeIndex].querySelector('a').click();
+                } else if (e.key === 'Escape') {
+                    hideDropdown();
+                }
+            });
+            
+            function updateActiveItem(items) {
+                items.forEach((item, index) => {
+                    if (index === activeIndex) {
+                        item.classList.add('is-active');
+                        item.scrollIntoView({ block: 'nearest' });
+                    } else {
+                        item.classList.remove('is-active');
+                    }
+                });
+            }
+            
+            // Focus and click outside
+            searchInput.addEventListener('focus', function() {
+                const keyword = this.value.trim();
+                if (keyword.length < 2) {
+                    renderEmptyState();
+                } else {
+                    if (suggestionCache.has(keyword.toLowerCase())) {
+                        renderSuggestions(keyword, suggestionCache.get(keyword.toLowerCase()));
+                    } else {
+                        showDropdown();
+                    }
+                }
+            });
+            
+            document.addEventListener('click', function(e) {
+                if (!searchContainer.contains(e.target)) {
+                    hideDropdown();
+                }
+            });
+        });
+    </script>
+    <script src="~/js/fly-to-cart.js" asp-append-version="true"></script>
+    <script src="~/js/product-quick-view.js" asp-append-version="true"></script>
+</body>
+</html>

@@ -1,0 +1,334 @@
+@model ClothingStore.Models.ViewModels.AdminProductImagesViewModel
+@{
+    ViewData["Title"] = "Hình ảnh sản phẩm";
+    var returnUrl = Context.Request.Query["returnUrl"].ToString();
+    var backUrl = !string.IsNullOrWhiteSpace(returnUrl)
+        ? returnUrl
+        : Url.Action("Index", "Products", new { area = "Admin" });
+}
+
+<div class="max-w-5xl mx-auto w-full">
+    <div class="mb-10 flex items-end justify-between">
+        <div>
+            <a href="@backUrl" class="inline-flex items-center text-on-surface-variant hover:text-primary transition-colors font-label-caps text-label-caps mb-4">
+                <span class="material-symbols-outlined text-sm mr-1">arrow_back</span>
+                Quay lại danh sách sản phẩm
+            </a>
+            <h2 class="font-headline-lg text-headline-lg text-on-background">
+                @(Model.Upload.ProductID == 0 ? "Thêm sản phẩm" : $"Hình ảnh · {Model.Upload.ProductName}")
+            </h2>
+        </div>
+        <button type="submit"
+                id="saveAndFinish"
+                form="reorderImagesForm"
+                class="bg-primary text-on-primary px-6 py-2.5 font-label-caps text-label-caps rounded-DEFAULT hover:bg-on-primary-fixed-variant transition-colors flex items-center gap-2 shadow-sm uppercase tracking-widest disabled:opacity-60 disabled:cursor-wait">
+            <span class="save-button-text">Lưu và hoàn tất</span>
+            <span class="material-symbols-outlined text-[18px]">done_all</span>
+        </button>
+    </div>
+
+    <partial name="_ProductTabs" model="Model.Upload.ProductID" />
+
+    @if (TempData["Error"] is string error)
+    {
+        <div class="mt-8 rounded border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700">@error</div>
+    }
+
+    <form id="reorderImagesForm" asp-action="ReorderImages" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="ProductID" value="@Model.Upload.ProductID" />
+        <input type="hidden" name="returnUrl" value="@returnUrl" />
+        <div id="reorderImageInputs"></div>
+    </form>
+
+    <div class="mb-10 mt-10">
+        <h2 class="font-headline-lg text-headline-lg text-on-background mb-2">Hình ảnh</h2>
+        <p class="font-body-lg text-body-lg text-on-surface-variant max-w-3xl">
+            Kéo và thả các thẻ ảnh để sắp xếp. Thứ tự được lưu tự động; ảnh đầu tiên sẽ xuất hiện trước trong thư viện sản phẩm.
+        </p>
+    </div>
+
+    <form asp-action="UploadImage" method="post" enctype="multipart/form-data" class="mb-12 bg-surface rounded-xl p-8 border border-outline-variant shadow-[0_4px_24px_rgba(121,87,63,0.04)]">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="ProductID" value="@Model.Upload.ProductID" />
+        <input type="hidden" name="ProductName" value="@Model.Upload.ProductName" />
+        <input type="hidden" name="DisplayOrder" value="1" />
+
+        <div class="mb-6">
+            <h3 class="font-headline-md text-headline-md text-on-background mb-1">Tải hình ảnh lên</h3>
+            <p class="font-body-sm text-body-sm text-on-surface-variant">Chọn biến thể và một hoặc nhiều ảnh JPG, PNG, WEBP hoặc GIF.</p>
+        </div>
+
+        <div class="space-y-2 mb-6">
+            <label class="block font-label-caps text-label-caps text-on-surface-variant uppercase tracking-widest">Gán cho biến thể</label>
+            <select name="VariantID" asp-items="Model.Upload.Variants" class="w-full bg-surface-container-low border-b border-x-0 border-t-0 border-outline-variant px-4 py-3 font-body-md text-body-md text-on-background focus:ring-0 focus:border-primary transition-colors"></select>
+        </div>
+
+        <div class="relative border border-dashed border-primary/40 bg-surface-container-low rounded-lg p-12 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-surface-container transition-colors group mb-6">
+            <input name="ImageFiles" id="imageFiles" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" type="file" multiple required />
+            <div class="w-16 h-16 rounded-full bg-surface mb-4 flex items-center justify-center shadow-sm text-primary group-hover:scale-105 transition-transform duration-300">
+                <span class="material-symbols-outlined text-[32px]">cloud_upload</span>
+            </div>
+            <p class="font-body-lg text-body-lg text-primary mb-1">Nhấn để chọn hình ảnh</p>
+            <p class="font-body-sm text-body-sm text-on-surface-variant">Có thể chọn nhiều ảnh cùng lúc, tối đa 5 MB mỗi ảnh.</p>
+        </div>
+
+        <div id="filePreviewContainer" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 mb-6 hidden"></div>
+
+        <div class="flex justify-end">
+            <button type="submit" class="bg-primary text-on-primary px-8 py-2.5 rounded font-label-caps text-label-caps transition-colors hover:bg-primary-container shadow-sm flex items-center gap-2 uppercase tracking-widest">
+                <span class="material-symbols-outlined text-[18px]">upload</span>
+                Tải ảnh lên
+            </button>
+        </div>
+    </form>
+
+    <div class="mb-24">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+            <div>
+                <h4 class="font-headline-md text-headline-md text-on-background">Thư viện ảnh (@Model.Images.Count)</h4>
+                <p class="text-sm text-on-surface-variant mt-1">Giữ biểu tượng <strong>kéo thả</strong> rồi di chuyển ảnh đến vị trí mong muốn.</p>
+            </div>
+            <div id="reorderStatus" class="text-sm text-on-surface-variant" aria-live="polite"></div>
+        </div>
+
+        <div id="imageGallery" data-product-id="@Model.Upload.ProductID" class="space-y-12">
+            @foreach (var colorGroup in Model.Images.GroupBy(image => new { image.ColorID, image.ColorName }))
+            {
+                <section class="image-color-group" data-color-id="@colorGroup.Key.ColorID">
+                    <div class="flex items-center gap-3 mb-5 pb-3 border-b border-outline-variant">
+                        <span class="w-3 h-3 rounded-full bg-primary"></span>
+                        <h5 class="font-headline-md text-headline-md text-primary">@colorGroup.Key.ColorName</h5>
+                        <span class="text-sm text-on-surface-variant">(@colorGroup.Count() ảnh)</span>
+                    </div>
+                    <div class="image-color-gallery grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    @foreach (var image in colorGroup.OrderBy(image => image.DisplayOrder).ThenBy(image => image.ImageID))
+                    {
+                <article class="image-card border border-outline-variant bg-surface rounded flex flex-col overflow-hidden relative group shadow-[0_2px_8px_rgba(0,0,0,0.04)] transition-shadow"
+                         draggable="true"
+                         data-image-id="@image.ImageID"
+                         data-color-id="@image.ColorID">
+                    <div class="aspect-[4/5] bg-surface-container-high relative overflow-hidden">
+                        @if (image.IsMain)
+                        {
+                            <div class="absolute top-3 left-3 z-10 bg-primary/90 backdrop-blur px-2 py-1 text-[10px] uppercase tracking-widest text-on-primary border border-outline-variant/30">Ảnh đại diện</div>
+                        }
+                        <button type="button"
+                                class="drag-handle absolute bottom-3 left-3 z-20 w-10 h-10 bg-surface/95 rounded-full flex items-center justify-center text-primary border border-outline-variant shadow cursor-grab active:cursor-grabbing"
+                                title="Kéo để thay đổi thứ tự"
+                                aria-label="Kéo để thay đổi thứ tự ảnh">
+                            <span class="material-symbols-outlined">drag_indicator</span>
+                        </button>
+                        <img alt="@image.VariantName" class="w-full h-full object-cover pointer-events-none" src="@image.ImageURL" />
+
+                        <div class="absolute top-3 right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity z-10">
+                            @if (!image.IsMain)
+                            {
+                                <form asp-action="SetThumbnail" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="productId" value="@Model.Upload.ProductID" />
+                                    <input type="hidden" name="imageUrl" value="@image.ImageURL" />
+                                    <button type="submit" class="w-9 h-9 bg-surface/95 rounded-full flex items-center justify-center text-on-surface-variant hover:text-primary border border-outline-variant shadow-sm" title="Đặt làm ảnh đại diện">
+                                        <span class="material-symbols-outlined text-[18px]">star</span>
+                                    </button>
+                                </form>
+                            }
+                            <form asp-action="DeleteImage" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@image.ImageID" />
+                                <button type="submit" onclick="return confirm('Bạn có chắc chắn muốn xóa ảnh này?');" class="w-9 h-9 bg-surface/95 rounded-full flex items-center justify-center text-on-surface-variant hover:text-error border border-outline-variant shadow-sm" title="Xóa ảnh">
+                                    <span class="material-symbols-outlined text-[18px]">delete</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="p-5 flex flex-col gap-4 bg-background">
+                        <div>
+                            <div class="font-label-caps text-label-caps text-on-surface-variant mb-1">Biến thể</div>
+                            <div class="font-body-sm text-body-sm text-on-background truncate" title="@image.VariantName">@image.VariantName</div>
+                        </div>
+                        <div class="flex items-center justify-between gap-3">
+                            <span class="font-label-caps text-label-caps text-on-surface-variant">Vị trí</span>
+                            <div class="flex items-center gap-2">
+                                <button type="button" class="move-image w-8 h-8 rounded-full border border-outline-variant text-primary disabled:opacity-30" data-direction="-1" title="Di chuyển sang trái">
+                                    <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+                                </button>
+                                <span class="image-order w-8 text-center font-semibold text-primary">@image.DisplayOrder</span>
+                                <button type="button" class="move-image w-8 h-8 rounded-full border border-outline-variant text-primary disabled:opacity-30" data-direction="1" title="Di chuyển sang phải">
+                                    <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+                    }
+                    </div>
+                </section>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            let selectedFiles = [];
+            const inputElement = document.getElementById('imageFiles');
+            const previewContainer = document.getElementById('filePreviewContainer');
+
+            inputElement?.addEventListener('change', function () {
+                if (this.files?.length) {
+                    Array.from(this.files).forEach(file => selectedFiles.push(file));
+                }
+                renderPreviews();
+            });
+
+            function renderPreviews() {
+                previewContainer.innerHTML = '';
+                previewContainer.classList.toggle('hidden', selectedFiles.length === 0);
+                if (!selectedFiles.length) {
+                    inputElement.value = '';
+                    return;
+                }
+
+                const transfer = new DataTransfer();
+                selectedFiles.forEach(file => transfer.items.add(file));
+                inputElement.files = transfer.files;
+
+                selectedFiles.forEach((file, index) => {
+                    const reader = new FileReader();
+                    reader.onload = event => {
+                        const item = document.createElement('div');
+                        item.className = 'relative aspect-square rounded-lg overflow-hidden border border-outline-variant group';
+                        item.innerHTML = `
+                            <img src="${event.target.result}" alt="" class="w-full h-full object-cover" />
+                            <div class="absolute bottom-0 inset-x-0 bg-background/80 text-[10px] p-1 truncate">${file.name}</div>
+                            <button type="button" class="absolute top-1 right-1 w-6 h-6 bg-red-600 text-white rounded-full opacity-0 group-hover:opacity-100" data-remove-index="${index}" aria-label="Bỏ ảnh">×</button>`;
+                        previewContainer.appendChild(item);
+                    };
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            previewContainer?.addEventListener('click', event => {
+                const button = event.target.closest('[data-remove-index]');
+                if (!button) return;
+                selectedFiles.splice(Number(button.dataset.removeIndex), 1);
+                renderPreviews();
+            });
+
+            const gallery = document.getElementById('imageGallery');
+            const status = document.getElementById('reorderStatus');
+            const finishButton = document.getElementById('saveAndFinish');
+            const reorderForm = document.getElementById('reorderImagesForm');
+            const reorderInputs = document.getElementById('reorderImageInputs');
+            if (!gallery) return;
+
+            let draggedCard = null;
+            let isDirty = false;
+
+            const colorGalleries = () => Array.from(gallery.querySelectorAll('.image-color-gallery'));
+            const cards = () => Array.from(gallery.querySelectorAll('.image-card'));
+            const cardsIn = colorGallery => Array.from(colorGallery.querySelectorAll('.image-card'));
+
+            function refreshOrder() {
+                colorGalleries().forEach(colorGallery => {
+                    const items = cardsIn(colorGallery);
+                    items.forEach((card, index) => {
+                        card.querySelector('.image-order').textContent = index + 1;
+                        const buttons = card.querySelectorAll('.move-image');
+                        buttons[0].disabled = index === 0;
+                        buttons[1].disabled = index === items.length - 1;
+                    });
+                });
+                syncOrderInputs();
+            }
+
+            function syncOrderInputs() {
+                reorderInputs.innerHTML = cards().map(card =>
+                    `<input type="hidden" name="ImageIDs" value="${card.dataset.imageId}" />`
+                ).join('');
+            }
+
+            function markDirty() {
+                isDirty = true;
+                status.classList.remove('text-red-600');
+                status.textContent = 'Có thay đổi chưa lưu';
+                syncOrderInputs();
+            }
+
+            reorderForm?.addEventListener('submit', event => {
+                syncOrderInputs();
+                if (!cards().length) {
+                    event.preventDefault();
+                    status.textContent = 'Sản phẩm chưa có hình ảnh để sắp xếp';
+                    status.classList.add('text-red-600');
+                    return;
+                }
+                isDirty = false;
+                finishButton.disabled = true;
+                const label = finishButton.querySelector('.save-button-text');
+                if (label) label.textContent = 'Đang lưu…';
+            });
+
+            window.addEventListener('beforeunload', event => {
+                if (!isDirty) return;
+                event.preventDefault();
+                event.returnValue = '';
+            });
+
+            gallery.addEventListener('dragstart', event => {
+                const card = event.target.closest('.image-card');
+                if (!card) return;
+                draggedCard = card;
+                card.classList.add('opacity-50', 'ring-2', 'ring-primary');
+                event.dataTransfer.effectAllowed = 'move';
+                event.dataTransfer.setData('text/plain', card.dataset.imageId);
+            });
+
+            gallery.addEventListener('dragover', event => {
+                const target = event.target.closest('.image-card');
+                if (!draggedCard || !target || target === draggedCard) return;
+                const sourceGallery = draggedCard.closest('.image-color-gallery');
+                const targetGallery = target.closest('.image-color-gallery');
+                if (sourceGallery !== targetGallery) return;
+                event.preventDefault();
+                const rect = target.getBoundingClientRect();
+                const insertAfter = event.clientY > rect.top + rect.height / 2
+                    || (Math.abs(event.clientY - (rect.top + rect.height / 2)) < rect.height / 4
+                        && event.clientX > rect.left + rect.width / 2);
+                targetGallery.insertBefore(draggedCard, insertAfter ? target.nextSibling : target);
+                refreshOrder();
+            });
+
+            gallery.addEventListener('dragend', () => {
+                if (!draggedCard) return;
+                draggedCard.classList.remove('opacity-50', 'ring-2', 'ring-primary');
+                draggedCard = null;
+                refreshOrder();
+                markDirty();
+            });
+
+            gallery.addEventListener('click', event => {
+                const button = event.target.closest('.move-image');
+                if (!button) return;
+                const card = button.closest('.image-card');
+                const colorGallery = card.closest('.image-color-gallery');
+                const items = cardsIn(colorGallery);
+                const currentIndex = items.indexOf(card);
+                const nextIndex = currentIndex + Number(button.dataset.direction);
+                if (nextIndex < 0 || nextIndex >= items.length) return;
+
+                if (nextIndex < currentIndex) {
+                    colorGallery.insertBefore(card, items[nextIndex]);
+                } else {
+                    colorGallery.insertBefore(card, items[nextIndex].nextSibling);
+                }
+                refreshOrder();
+                markDirty();
+            });
+
+            refreshOrder();
+        })();
+    </script>
+}

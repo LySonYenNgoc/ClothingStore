@@ -1,0 +1,202 @@
+@model ClothingStore.Models.ViewModels.AdminColorPageViewModel
+@{
+    ViewData["Title"] = "Quản lý màu sắc";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="max-w-6xl mx-auto">
+    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-10">
+        <div>
+            <p class="font-label-caps text-label-caps text-outline uppercase tracking-widest mb-2">Thuộc tính sản phẩm</p>
+            <h2 class="font-headline-lg text-headline-lg text-primary">Màu sắc</h2>
+            <p class="font-body-md text-on-surface-variant mt-2">Quản lý tên màu và mã HEX dùng cho biến thể, bộ lọc và swatch ngoài cửa hàng.</p>
+        </div>
+        <a asp-controller="Products" asp-action="Index" class="inline-flex items-center gap-2 text-primary hover:underline font-medium">
+            <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+            Trở lại sản phẩm
+        </a>
+    </div>
+
+    <div class="grid grid-cols-1 xl:grid-cols-[360px_minmax(0,1fr)] gap-8 items-start">
+        <section class="bg-surface border border-outline-variant rounded-xl p-6 xl:sticky xl:top-24">
+            <h3 class="font-headline-md text-headline-md text-primary mb-2">Thêm màu mới</h3>
+            <p class="text-sm text-on-surface-variant mb-6">Có thể nhập mã không có dấu #, hệ thống sẽ tự bổ sung.</p>
+
+            <form asp-action="Create" method="post" class="space-y-5" id="create-color-form">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="text-error text-sm"></div>
+
+                <div>
+                    <label class="block text-sm font-medium text-on-surface mb-2" for="create-color-name">Tên màu sắc</label>
+                    <input id="create-color-name" name="ColorName" value="@Model.Form.ColorName" placeholder="Dark Charcoal" required maxlength="100"
+                           class="w-full bg-surface-container-low border border-outline-variant rounded px-4 py-3 focus:border-primary focus:ring-primary" />
+                    @if (ViewData.ModelState[nameof(Model.Form.ColorName)]?.Errors.FirstOrDefault() is { } nameError)
+                    {
+                        <span class="block text-error text-xs mt-1">@nameError.ErrorMessage</span>
+                    }
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-on-surface mb-2" for="create-hex">Mã màu</label>
+                    <div class="grid grid-cols-[1fr_52px] gap-3">
+                        <input id="create-hex" name="HexCode" value="@Model.Form.HexCode" placeholder="#303033" required
+                               pattern="^#?([A-Fa-f0-9]{3}|[A-Fa-f0-9]{6})$"
+                               class="w-full bg-surface-container-low border border-outline-variant rounded px-4 py-3 uppercase focus:border-primary focus:ring-primary" />
+                        <input type="color" id="create-picker" value="@(Model.Form.HexCode.Length == 7 ? Model.Form.HexCode : "#000000")"
+                               class="w-[52px] h-[50px] p-1 border border-outline-variant rounded bg-white cursor-pointer" aria-label="Chọn màu" />
+                    </div>
+                    @if (ViewData.ModelState[nameof(Model.Form.HexCode)]?.Errors.FirstOrDefault() is { } hexError)
+                    {
+                        <span class="block text-error text-xs mt-1">@hexError.ErrorMessage</span>
+                    }
+                </div>
+
+                <div class="flex items-center gap-3 p-4 bg-surface-container-low rounded border border-outline-variant">
+                    <span id="create-preview" class="w-10 h-10 rounded-full border border-outline-variant shadow-sm"
+                          style="background-color:@Model.Form.HexCode"></span>
+                    <div>
+                        <p class="text-xs text-on-surface-variant">Preview</p>
+                        <strong id="create-preview-code" class="text-sm text-primary">@Model.Form.HexCode</strong>
+                    </div>
+                </div>
+
+                <label class="flex items-center gap-3 text-sm text-on-surface">
+                    <input name="IsActive" type="checkbox" value="true" checked="@Model.Form.IsActive" class="rounded text-primary focus:ring-primary" />
+                    <input name="IsActive" type="hidden" value="false" />
+                    Kích hoạt ngay
+                </label>
+
+                <button type="submit" class="w-full bg-primary text-on-primary rounded px-5 py-3 font-medium hover:opacity-90 transition-opacity">
+                    Thêm màu sắc
+                </button>
+            </form>
+        </section>
+
+        <section>
+            <div class="flex justify-between items-center mb-5">
+                <h3 class="font-headline-md text-headline-md text-primary">Danh sách màu sắc</h3>
+                <span class="text-sm text-on-surface-variant">@Model.Colors.Count màu</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                @foreach (var color in Model.Colors)
+                {
+                    <article class="color-admin-card bg-surface border border-outline-variant rounded-xl p-5 @(color.IsActive ? "" : "opacity-65")">
+                        <div class="color-view-mode">
+                            <div class="flex items-start justify-between gap-4">
+                                <div class="flex items-center gap-4 min-w-0">
+                                    <span class="w-14 h-14 rounded-full border border-outline-variant shadow-sm shrink-0" style="background-color:@color.HexCode"></span>
+                                    <div class="min-w-0">
+                                        <h4 class="font-medium text-on-background truncate">@color.ColorName</h4>
+                                        <p class="text-sm text-on-surface-variant uppercase mt-1">@color.HexCode</p>
+                                        <span class="inline-flex mt-2 px-2 py-0.5 rounded-full text-[10px] font-semibold @(color.IsActive ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-600")">
+                                            @(color.IsActive ? "Hoạt động" : "Đã ẩn")
+                                        </span>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn-color-edit w-9 h-9 rounded-full grid place-items-center bg-surface-container hover:bg-primary hover:text-white transition-colors" aria-label="Sửa @color.ColorName">
+                                    <span class="material-symbols-outlined text-[18px]">edit</span>
+                                </button>
+                            </div>
+
+                            <div class="flex justify-between items-center mt-5 pt-4 border-t border-outline-variant/60">
+                                <span class="text-xs text-outline">ID #@color.ColorID</span>
+                                <form asp-action="ToggleStatus" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@color.ColorID" />
+                                    <button type="submit" class="text-xs font-medium @(color.IsActive ? "text-error" : "text-green-700") hover:underline">
+                                        @(color.IsActive ? "Ẩn màu" : "Kích hoạt")
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <form asp-action="Edit" method="post" class="color-edit-mode hidden space-y-4">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="ColorID" value="@color.ColorID" />
+                            <div>
+                                <label class="block text-xs font-medium text-on-surface-variant mb-1">Tên màu sắc</label>
+                                <input name="ColorName" value="@color.ColorName" required maxlength="100"
+                                       class="w-full bg-surface-container-low border border-outline-variant rounded px-3 py-2.5 focus:border-primary focus:ring-primary" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-on-surface-variant mb-1">Mã màu</label>
+                                <div class="grid grid-cols-[1fr_46px] gap-2">
+                                    <input name="HexCode" value="@color.HexCode" required pattern="^#?([A-Fa-f0-9]{3}|[A-Fa-f0-9]{6})$"
+                                           class="edit-hex w-full bg-surface-container-low border border-outline-variant rounded px-3 py-2.5 uppercase focus:border-primary focus:ring-primary" />
+                                    <input type="color" value="@color.HexCode" class="edit-picker w-[46px] h-[44px] p-1 border border-outline-variant rounded bg-white" />
+                                </div>
+                            </div>
+                            <label class="flex items-center gap-2 text-sm">
+                                <input type="checkbox" name="IsActive" value="true" checked="@color.IsActive" class="rounded text-primary focus:ring-primary" />
+                                <input type="hidden" name="IsActive" value="false" />
+                                Hoạt động
+                            </label>
+                            <div class="flex justify-end gap-2 pt-3 border-t border-outline-variant/60">
+                                <button type="button" class="btn-color-cancel px-4 py-2 text-sm text-on-surface-variant">Hủy</button>
+                                <button type="submit" class="px-4 py-2 text-sm bg-primary text-white rounded">Lưu thay đổi</button>
+                            </div>
+                        </form>
+                    </article>
+                }
+            </div>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        function normalizeHex(value) {
+            const trimmed = value.trim();
+            return trimmed && !trimmed.startsWith('#') ? `#${trimmed}` : trimmed;
+        }
+
+        const createHex = document.getElementById('create-hex');
+        const createPicker = document.getElementById('create-picker');
+        const createPreview = document.getElementById('create-preview');
+        const createPreviewCode = document.getElementById('create-preview-code');
+
+        function updateCreatePreview(value) {
+            const hex = normalizeHex(value);
+            if (/^#([A-Fa-f0-9]{6})$/.test(hex)) {
+                createPicker.value = hex;
+                createPreview.style.backgroundColor = hex;
+                createPreviewCode.textContent = hex.toUpperCase();
+            }
+        }
+
+        createHex?.addEventListener('input', event => updateCreatePreview(event.target.value));
+        createPicker?.addEventListener('input', event => {
+            createHex.value = event.target.value.toUpperCase();
+            updateCreatePreview(event.target.value);
+        });
+
+        document.querySelectorAll('.color-admin-card').forEach(card => {
+            const view = card.querySelector('.color-view-mode');
+            const edit = card.querySelector('.color-edit-mode');
+            const hex = card.querySelector('.edit-hex');
+            const picker = card.querySelector('.edit-picker');
+
+            card.querySelector('.btn-color-edit')?.addEventListener('click', () => {
+                view.classList.add('hidden');
+                edit.classList.remove('hidden');
+            });
+
+            card.querySelector('.btn-color-cancel')?.addEventListener('click', () => {
+                edit.reset();
+                edit.classList.add('hidden');
+                view.classList.remove('hidden');
+            });
+
+            hex?.addEventListener('input', event => {
+                const value = normalizeHex(event.target.value);
+                if (/^#([A-Fa-f0-9]{6})$/.test(value)) picker.value = value;
+            });
+
+            picker?.addEventListener('input', event => {
+                hex.value = event.target.value.toUpperCase();
+            });
+        });
+    </script>
+}

@@ -1,0 +1,54 @@
+﻿@model ClothingStore.Models.Entities.ChatSession
+@{
+    ViewData["Title"] = "WearWhatever Support";
+    ViewData["BodyClass"] = "aw-customer-chat-page";
+    Layout = "~/Views/Shared/_StoreLayout.cshtml";
+    var messages = Model.ChatMessages.OrderBy(x => x.Timestamp).ToList();
+}
+
+<main class="aw-customer-chat">
+    <section class="aw-customer-chat__shell" aria-labelledby="support-chat-title">
+        <header class="aw-customer-chat__header">
+            <p>WearWhatever Support</p>
+            <h1 id="support-chat-title">Bạn đang trò chuyện với đội ngũ hỗ trợ</h1>
+            <span>Để lại lời nhắn, đội ngũ WearWhatever sẽ phản hồi bạn trong cùng cuộc trò chuyện này.</span>
+        </header>
+
+        <div class="aw-customer-chat__messages" aria-live="polite">
+            @if (!messages.Any())
+            {
+                <div class="aw-customer-chat__empty">
+                    Chào bạn, WearWhatever có thể hỗ trợ gì hôm nay?
+                </div>
+            }
+            else
+            {
+                @foreach (var message in messages)
+                {
+                    <article class="aw-customer-chat__message @(message.IsFromUser ? "aw-customer-chat__message--customer" : "aw-customer-chat__message--admin")">
+                        <div class="aw-customer-chat__bubble">
+                            <p>@message.Content</p>
+                            <time datetime="@message.Timestamp.ToString("O")">
+                                @message.Timestamp.ToLocalTime().ToString("HH:mm dd/MM/yyyy")
+                            </time>
+                        </div>
+                    </article>
+                }
+            }
+        </div>
+
+        <form asp-controller="SupportChat" asp-action="Send" method="post" class="aw-customer-chat__form">
+            @Html.AntiForgeryToken()
+            <label class="sr-only" for="support-chat-content">Nhập tin nhắn</label>
+            <textarea id="support-chat-content"
+                      name="content"
+                      class="aw-customer-chat__input"
+                      rows="2"
+                      maxlength="1000"
+                      placeholder="Nhập tin nhắn của bạn..."
+                      required></textarea>
+            <button type="submit" class="aw-customer-chat__send">Gửi</button>
+        </form>
+    </section>
+</main>
+

@@ -1,0 +1,426 @@
+@using System.Security.Claims
+@model ClothingStore.Models.ViewModels.ProductSearchResultViewModel
+@{
+    ViewData["Title"] = "Search";
+    ViewData["BodyClass"] = "aw-search-body";
+    Layout = "~/Views/Shared/_StoreLayout.cshtml";
+
+    var currentSort = string.IsNullOrWhiteSpace(Model.Sort) ? "relevance" : Model.Sort;
+    var sortOptions = new[]
+    {
+        new { Value = "relevance", Text = "Nổi bật" },
+        new { Value = "bestselling", Text = "Best Seller" },
+        new { Value = "discountdesc", Text = "% Giảm" },
+        new { Value = "newest", Text = "Hàng mới" },
+        new { Value = "priceasc", Text = "Giá thấp đến cao" },
+        new { Value = "pricedesc", Text = "Giá cao đến thấp" }
+    };
+}
+
+@section Head {
+    <meta name="robots" content="noindex,follow" />
+}
+
+<main class="aw-search-page">
+    <header class="aw-search-header">
+        <h1 class="aw-search-title">Search</h1>
+
+        <form class="aw-search-page-form"
+              id="search-form"
+              method="get"
+              asp-controller="Products"
+              asp-action="Search">
+            <div class="aw-search-page-input" id="page-search-input-wrap">
+                <input type="search"
+                       id="page-search-input"
+                       name="keyword"
+                       value="@Model.Keyword"
+                       placeholder="Tìm kiếm sản phẩm..."
+                       autocomplete="off"
+                       aria-label="Tìm kiếm sản phẩm" />
+                <button type="submit" aria-label="Tìm kiếm">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="10.5" cy="10.5" r="6.5"></circle>
+                        <path d="m16 16 5 5"></path>
+                    </svg>
+                </button>
+                <ul class="aw-search-suggestions aw-search-page-suggestions hidden"
+                    id="page-search-suggestions"
+                    role="listbox"
+                    aria-label="Gợi ý tìm kiếm"></ul>
+            </div>
+        </form>
+    </header>
+
+    <section class="aw-search-toolbar" aria-label="Bộ lọc kết quả tìm kiếm">
+        <button type="button"
+                class="aw-search-filter-button"
+                id="search-filter-button"
+                aria-expanded="false"
+                aria-controls="search-filter-panel">
+            <svg viewBox="0 0 64 64" aria-hidden="true">
+                <path d="M48 42h10"></path>
+                <circle cx="43" cy="42" r="5"></circle>
+                <path d="M7 42h31M16 22H6"></path>
+                <circle cx="21" cy="22" r="5"></circle>
+                <path d="M57 22H26"></path>
+            </svg>
+            <span>Filter</span>
+        </button>
+
+        <div class="aw-search-summary">
+            @if (string.IsNullOrWhiteSpace(Model.Keyword))
+            {
+                <span>@Model.Products.TotalCount sản phẩm</span>
+            }
+            else
+            {
+                <span>@Model.Products.TotalCount kết quả cho “@Model.Keyword”</span>
+            }
+        </div>
+
+        <div class="aw-search-toolbar__actions">
+            <div class="aw-search-view-icons" role="group" aria-label="Chế độ hiển thị">
+                <button type="button" data-search-view="large" aria-label="Hiển thị ảnh lớn">
+                    <svg viewBox="0 0 35 35" aria-hidden="true"><path d="M0 0h35v35H0z"></path></svg>
+                </button>
+                <button type="button" class="is-active" data-search-view="grid" aria-label="Hiển thị dạng lưới">
+                    <svg viewBox="0 0 35 35" aria-hidden="true"><path d="M0 0h15v15H0zm20 0h15v15H20zM0 20h15v15H0zm20 0h15v15H20z"></path></svg>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <section class="aw-search-filter-panel" id="search-filter-panel" aria-label="Tùy chọn lọc và sắp xếp">
+        <label class="aw-search-sort">
+            <span>Sắp xếp</span>
+            <select name="sort" form="search-form" onchange="document.getElementById('search-form').submit()">
+                @foreach (var option in sortOptions)
+                {
+                    if (option.Value == currentSort)
+                    {
+                        <option value="@option.Value" selected>@option.Text</option>
+                    }
+                    else
+                    {
+                        <option value="@option.Value">@option.Text</option>
+                    }
+                }
+            </select>
+        </label>
+    </section>
+
+    @if (!Model.Products.Items.Any())
+    {
+        <section class="aw-search-empty">
+            <h2>Không tìm thấy sản phẩm phù hợp.</h2>
+            <p>Hãy thử một từ khóa khác hoặc xem toàn bộ sản phẩm của cửa hàng.</p>
+            <a asp-controller="Home" asp-action="ShopAll">Shop All</a>
+        </section>
+    }
+    else
+    {
+        <section class="aw-search-results-grid"
+                 id="product-grid"
+                 data-search-log-id="@ViewBag.SearchLogId">
+            @foreach (var product in Model.Products.Items)
+            {
+                <partial name="_ProductCard" model="product" />
+            }
+        </section>
+
+        @if (Model.Products.TotalPages > 1)
+        {
+            <nav class="aw-search-pagination" aria-label="Phân trang sản phẩm">
+                @if (Model.Products.Page > 1)
+                {
+                    <a href="@Url.Action("Search", "Products", new { page = Model.Products.Page - 1, keyword = Model.Keyword, sort = Model.Sort })">Trước</a>
+                }
+
+                @for (var pageNumber = 1; pageNumber <= Model.Products.TotalPages; pageNumber++)
+                {
+                    if (pageNumber == 1
+                        || pageNumber == Model.Products.TotalPages
+                        || (pageNumber >= Model.Products.Page - 2 && pageNumber <= Model.Products.Page + 2))
+                    {
+                        <a class="@(pageNumber == Model.Products.Page ? "is-active" : "")"
+                           href="@Url.Action("Search", "Products", new { page = pageNumber, keyword = Model.Keyword, sort = Model.Sort })">
+                            @pageNumber
+                        </a>
+                    }
+                    else if (pageNumber == Model.Products.Page - 3 || pageNumber == Model.Products.Page + 3)
+                    {
+                        <span>…</span>
+                    }
+                }
+
+                @if (Model.Products.Page < Model.Products.TotalPages)
+                {
+                    <a href="@Url.Action("Search", "Products", new { page = Model.Products.Page + 1, keyword = Model.Keyword, sort = Model.Sort })">Tiếp</a>
+                }
+            </nav>
+        }
+    }
+</main>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const grid = document.getElementById('product-grid');
+            const viewButtons = document.querySelectorAll('[data-search-view]');
+            const filterButton = document.getElementById('search-filter-button');
+            const filterPanel = document.getElementById('search-filter-panel');
+            const pageSearchInput = document.getElementById('page-search-input');
+            const pageSearchWrap = document.getElementById('page-search-input-wrap');
+            const pageSearchSuggestions = document.getElementById('page-search-suggestions');
+            const pageSearchForm = document.getElementById('search-form');
+            const recentSearchesKey = 'recentSearches_@((User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "guest"))';
+            let pageSearchTimer;
+            let pageSearchController;
+            let pageTrendingSearches = [];
+
+            function formatSearchPrice(value) {
+                return new Intl.NumberFormat('vi-VN', {
+                    style: 'currency',
+                    currency: 'VND',
+                    maximumFractionDigits: 0
+                }).format(value || 0);
+            }
+
+            function showPageSuggestions() {
+                pageSearchSuggestions?.classList.remove('hidden');
+            }
+
+            function hidePageSuggestions() {
+                pageSearchSuggestions?.classList.add('hidden');
+            }
+
+            function addSuggestionHeading(text) {
+                const item = document.createElement('li');
+                item.className = 'aw-suggestion-heading';
+                item.textContent = text;
+                pageSearchSuggestions.appendChild(item);
+            }
+
+            function addKeywordSuggestion(keyword, icon) {
+                const item = document.createElement('li');
+                item.className = 'aw-suggestion-option';
+                item.setAttribute('role', 'option');
+
+                const link = document.createElement('a');
+                link.className = 'aw-suggestion-keyword';
+                link.href = `/Products/Search?keyword=${encodeURIComponent(keyword)}`;
+
+                const iconElement = document.createElement('span');
+                iconElement.className = 'material-symbols-outlined';
+                iconElement.textContent = icon;
+
+                const text = document.createElement('span');
+                text.textContent = keyword;
+
+                link.append(iconElement, text);
+                item.appendChild(link);
+                pageSearchSuggestions.appendChild(item);
+            }
+
+            function renderPageSearchHistory() {
+                if (!pageSearchSuggestions) return;
+                pageSearchSuggestions.innerHTML = '';
+
+                const recents = JSON.parse(localStorage.getItem(recentSearchesKey) || '[]');
+                if (recents.length) {
+                    addSuggestionHeading('Tìm kiếm gần đây');
+                    recents.slice(0, 5).forEach(item => addKeywordSuggestion(item, 'history'));
+                }
+
+                if (pageTrendingSearches.length) {
+                    addSuggestionHeading('Tìm kiếm phổ biến');
+                    pageTrendingSearches.slice(0, 5).forEach(item => addKeywordSuggestion(item, 'trending_up'));
+                }
+
+                if (!recents.length && !pageTrendingSearches.length) {
+                    const empty = document.createElement('li');
+                    empty.className = 'aw-suggestion-empty';
+                    empty.textContent = 'Nhập từ khóa để tìm kiếm sản phẩm';
+                    pageSearchSuggestions.appendChild(empty);
+                }
+
+                showPageSuggestions();
+            }
+
+            function renderPageProductSuggestions(keyword, items) {
+                if (!pageSearchSuggestions) return;
+                pageSearchSuggestions.innerHTML = '';
+
+                const categories = items.filter(item => item.productId === 0);
+                const products = items.filter(item => item.productId > 0);
+
+                if (categories.length) {
+                    addSuggestionHeading('Danh mục');
+                    categories.forEach(item => addKeywordSuggestion(item.name, 'search'));
+                }
+
+                if (products.length) {
+                    addSuggestionHeading('Sản phẩm');
+                    products.forEach(item => {
+                        const row = document.createElement('li');
+                        row.className = 'aw-suggestion-option aw-suggestion-product';
+                        row.setAttribute('role', 'option');
+
+                        const link = document.createElement('a');
+                        link.className = 'aw-suggestion-product__link';
+                        link.href = `/Home/Details/${item.productId}`;
+
+                        if (item.thumbnailUrl) {
+                            const imageWrap = document.createElement('span');
+                            imageWrap.className = 'aw-suggestion-product__image';
+                            const image = document.createElement('img');
+                            image.src = item.thumbnailUrl;
+                            image.alt = item.name;
+                            imageWrap.appendChild(image);
+                            link.appendChild(imageWrap);
+                        }
+
+                        const info = document.createElement('span');
+                        info.className = 'aw-suggestion-product__info';
+                        const name = document.createElement('span');
+                        name.className = 'aw-suggestion-product__name';
+                        name.textContent = item.name;
+                        const price = document.createElement('span');
+                        price.className = 'aw-suggestion-product__price';
+                        price.textContent = formatSearchPrice(item.price);
+
+                        if (item.originalPrice) {
+                            const oldPrice = document.createElement('span');
+                            oldPrice.className = 'aw-suggestion-product__old-price';
+                            oldPrice.textContent = formatSearchPrice(item.originalPrice);
+                            price.appendChild(oldPrice);
+                        }
+
+                        info.append(name, price);
+                        link.appendChild(info);
+                        row.appendChild(link);
+                        pageSearchSuggestions.appendChild(row);
+                    });
+                }
+
+                if (!categories.length && !products.length) {
+                    const empty = document.createElement('li');
+                    empty.className = 'aw-suggestion-empty';
+                    empty.textContent = 'Không tìm thấy sản phẩm phù hợp';
+                    pageSearchSuggestions.appendChild(empty);
+                }
+
+                const viewAll = document.createElement('li');
+                viewAll.className = 'aw-suggestion-view-all';
+                const viewAllLink = document.createElement('a');
+                viewAllLink.href = `/Products/Search?keyword=${encodeURIComponent(keyword)}`;
+                viewAllLink.textContent = `Xem tất cả kết quả cho “${keyword}”`;
+                viewAll.appendChild(viewAllLink);
+                pageSearchSuggestions.appendChild(viewAll);
+                showPageSuggestions();
+            }
+
+            function loadPageSuggestions(keyword) {
+                clearTimeout(pageSearchTimer);
+                pageSearchController?.abort();
+
+                if (keyword.length < 2) {
+                    renderPageSearchHistory();
+                    return;
+                }
+
+                pageSearchTimer = setTimeout(async function () {
+                    pageSearchController = new AbortController();
+                    try {
+                        const response = await fetch(`/Products/Suggestions?keyword=${encodeURIComponent(keyword)}`, {
+                            signal: pageSearchController.signal
+                        });
+                        const data = await response.json();
+                        if (pageSearchInput.value.trim() === keyword) {
+                            renderPageProductSuggestions(keyword, data.items || []);
+                        }
+                    } catch (error) {
+                        if (error.name !== 'AbortError') console.error(error);
+                    }
+                }, 250);
+            }
+
+            fetch('/Products/Trending')
+                .then(response => response.json())
+                .then(data => {
+                    pageTrendingSearches = data.items || [];
+                    if (document.activeElement === pageSearchInput && !pageSearchInput.value.trim()) {
+                        renderPageSearchHistory();
+                    }
+                })
+                .catch(() => {});
+
+            pageSearchInput?.addEventListener('focus', function () {
+                loadPageSuggestions(this.value.trim());
+            });
+
+            pageSearchInput?.addEventListener('input', function () {
+                loadPageSuggestions(this.value.trim());
+            });
+
+            pageSearchForm?.addEventListener('submit', function () {
+                const keyword = pageSearchInput?.value.trim();
+                if (!keyword || keyword.length < 2) return;
+                let recents = JSON.parse(localStorage.getItem(recentSearchesKey) || '[]');
+                recents = recents.filter(item => item.toLowerCase() !== keyword.toLowerCase());
+                recents.unshift(keyword);
+                localStorage.setItem(recentSearchesKey, JSON.stringify(recents.slice(0, 5)));
+            });
+
+            document.addEventListener('click', function (event) {
+                if (pageSearchWrap && !pageSearchWrap.contains(event.target)) {
+                    hidePageSuggestions();
+                }
+            });
+
+            filterButton?.addEventListener('click', function () {
+                const isOpen = filterPanel?.classList.toggle('is-open') ?? false;
+                this.setAttribute('aria-expanded', String(isOpen));
+            });
+
+            function setSearchView(view) {
+                if (!grid) return;
+                grid.classList.toggle('is-large', view === 'large');
+                viewButtons.forEach(function (button) {
+                    const active = button.dataset.searchView === view;
+                    button.classList.toggle('is-active', active);
+                    button.setAttribute('aria-pressed', String(active));
+                });
+                localStorage.setItem('wearwhatever-search-view', view);
+            }
+
+            viewButtons.forEach(function (button) {
+                button.addEventListener('click', function () {
+                    setSearchView(button.dataset.searchView);
+                });
+            });
+
+            setSearchView(localStorage.getItem('wearwhatever-search-view') || 'grid');
+
+            if (grid) {
+                const searchLogId = grid.getAttribute('data-search-log-id');
+                if (searchLogId) {
+                    grid.addEventListener('click', function (event) {
+                        const productCard = event.target.closest('article[data-product-id]');
+                        const productLink = event.target.closest('a[href]');
+                        if (!productCard || !productLink) return;
+
+                        const productId = productCard.getAttribute('data-product-id');
+                        if (!productId) return;
+
+                        const formData = new FormData();
+                        formData.append('searchLogId', searchLogId);
+                        formData.append('productId', productId);
+                        navigator.sendBeacon('/Products/LogSearchClick', formData);
+                    });
+                }
+            }
+        });
+    </script>
+}

@@ -1,0 +1,45 @@
+﻿@model IReadOnlyList<ClothingStore.Models.Entities.Category>
+@{
+    ViewData["Title"] = "Collections";
+    ViewData["BodyClass"] = "aw-collections-body";
+    Layout = "~/Views/Shared/_StoreLayout.cshtml";
+
+    var categories = Model ?? Array.Empty<ClothingStore.Models.Entities.Category>();
+    var cards = new[]
+    {
+        new { Name = "Goldie Wonderland", Image = "/images/collections/goldie-wonderland.png" },
+        new { Name = "Class of 00K", Image = "/images/collections/class-of-00k.png" },
+        new { Name = "Picnic in Monet's Garden", Image = "/images/collections/picnic-in-monets-garden.png" },
+        new { Name = "Keep The Wonder", Image = "/images/collections/keep-the-wonder.png" },
+        new { Name = "In Motion", Image = "/images/collections/in-motion.png" }
+    };
+}
+
+<main class="aw-collections-view">
+    <section class="aw-collections-hero" aria-label="WearWhatever Collections">
+        <img src="~/images/collections/banner.png" alt="WearWhatever Collections" />
+        <h1>Collections</h1>
+    </section>
+
+    <section class="aw-collections-page" aria-label="Danh sách bộ sưu tập">
+        <div class="aw-collections-grid">
+            @foreach (var card in cards)
+            {
+                var category = categories.FirstOrDefault(item =>
+                    item.CategoryName.Equals(card.Name, StringComparison.OrdinalIgnoreCase));
+
+                <a class="aw-collection-card"
+                   asp-controller="Home"
+                   asp-action="ShopAll"
+                   asp-route-categoryId="@(category?.CategoryID)"
+                   asp-route-search="@(category is null ? card.Name : null)">
+                    <span class="aw-collection-card__media">
+                        <img src="@card.Image" alt="@card.Name" loading="lazy" />
+                        <span class="aw-collection-card__label">@card.Name</span>
+                    </span>
+                </a>
+            }
+        </div>
+    </section>
+</main>
+

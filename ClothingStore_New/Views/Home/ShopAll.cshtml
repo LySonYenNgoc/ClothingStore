@@ -1,0 +1,315 @@
+﻿@model ClothingStore.Models.ViewModels.ProductListViewModel
+@{
+    ViewData["Title"] = "Sản phẩm";
+    ViewData["BodyClass"] = "aw-shop-page";
+    Layout = "~/Views/Shared/_StoreLayout.cshtml";
+
+    var currentSort = string.IsNullOrWhiteSpace(Model.SortBy) ? "relevance" : Model.SortBy;
+    var hasFilters = Model.CategoryID.HasValue
+        || !string.IsNullOrWhiteSpace(Model.Gender)
+        || Model.SizeId.HasValue
+        || Model.ColorId.HasValue
+        || Model.MinPrice.HasValue
+        || Model.MaxPrice.HasValue;
+    var bannerImage = Url.Content("~/images/shop/banner-shop-all.png");
+}
+
+<main class="aw-collection-page">
+    <header class="aw-collection-banner">
+        <img src="@bannerImage"
+             alt="WearWhatever Shop All" />
+        <h1>Shop All</h1>
+    </header>
+
+    <form method="get" id="collection-form">
+        @if (!string.IsNullOrWhiteSpace(Model.Search))
+        {
+            <input type="hidden" name="search" value="@Model.Search" />
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Model.Gender))
+        {
+            <input type="hidden" name="gender" value="@Model.Gender" />
+        }
+
+        <div class="aw-collection-toolbar">
+            <div class="aw-collection-toolbar__filter">
+                <button type="button"
+                        id="collection-filter-button"
+                        aria-expanded="@(hasFilters ? "true" : "false")"
+                        aria-controls="collection-filter-panel">
+                    <svg viewBox="0 0 64 64" aria-hidden="true">
+                        <path d="M48 42h10"></path>
+                        <circle cx="43" cy="42" r="5"></circle>
+                        <path d="M7 42h31M16 22H6"></path>
+                        <circle cx="21" cy="22" r="5"></circle>
+                        <path d="M57 22H26"></path>
+                    </svg>
+                    <span>Filter</span>
+                    @if (hasFilters)
+                    {
+                        <span class="aw-filter-active-dot" aria-label="Đang áp dụng bộ lọc"></span>
+                    }
+                </button>
+            </div>
+
+            <span class="aw-collection-toolbar__count">@Model.TotalCount products</span>
+
+            <div class="aw-collection-toolbar__right">
+                <label class="aw-collection-sort">
+                    <span class="sr-only">Sort</span>
+                    <select name="sortBy" id="collection-sort" onchange="this.form.submit()">
+                        @foreach (var option in Model.SortOptions)
+                        {
+                            if (option.Value == currentSort)
+                            {
+                                <option value="@option.Value" selected>@option.Text</option>
+                            }
+                            else
+                            {
+                                <option value="@option.Value">@option.Text</option>
+                            }
+                        }
+                    </select>
+                </label>
+
+                <div class="aw-grid-view" role="group" aria-label="Chế độ hiển thị sản phẩm">
+                    <button type="button" data-grid-view="large" title="Large" aria-label="Hiển thị lớn">
+                        <svg viewBox="0 0 35 35" aria-hidden="true"><path d="M0 0h35v35H0z"></path></svg>
+                    </button>
+                    <button type="button" class="is-active" data-grid-view="medium" title="Small" aria-label="Hiển thị dạng lưới">
+                        <svg viewBox="0 0 35 35" aria-hidden="true"><path d="M0 0h15v15H0zm20 0h15v15H20zM0 20h15v15H0zm20 0h15v15H20z"></path></svg>
+                    </button>
+                    <button type="button" data-grid-view="list" title="List" aria-label="Hiển thị danh sách">
+                        <svg viewBox="0 0 35 35" aria-hidden="true"><path d="M0 0h35v8H0zm0 13h35v8H0zm0 14h35v8H0z"></path></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <section class="aw-collection-filters @(hasFilters ? "is-open" : "")" id="collection-filter-panel">
+            <fieldset class="aw-price-filter">
+                <legend>Giá</legend>
+                <div class="aw-price-filter__inputs">
+                    <label>
+                        <span class="sr-only">Giá từ</span>
+                        <input type="number"
+                               name="minPrice"
+                               value="@Model.MinPrice"
+                               min="0"
+                               step="1000"
+                               inputmode="numeric"
+                               placeholder="Từ" />
+                    </label>
+                    <span class="aw-price-filter__separator" aria-hidden="true">-</span>
+                    <label>
+                        <span class="sr-only">Giá đến</span>
+                        <input type="number"
+                               name="maxPrice"
+                               value="@Model.MaxPrice"
+                               min="0"
+                               step="1000"
+                               inputmode="numeric"
+                               placeholder="Đến" />
+                    </label>
+                </div>
+            </fieldset>
+
+            <label>
+                <span>Danh mục</span>
+                <select name="categoryId">
+                    <option value="">Tất cả</option>
+                    @foreach (var category in Model.Categories)
+                    {
+                        if (Model.CategoryID == category.CategoryID)
+                        {
+                            <option value="@category.CategoryID" selected>@category.CategoryName</option>
+                        }
+                        else
+                        {
+                            <option value="@category.CategoryID">@category.CategoryName</option>
+                        }
+                    }
+                </select>
+            </label>
+
+            <label>
+                <span>Kích thước</span>
+                <select name="sizeId">
+                    <option value="">Tất cả</option>
+                    @foreach (var size in Model.Sizes)
+                    {
+                        if (Model.SizeId == size.SizeID)
+                        {
+                            <option value="@size.SizeID" selected>@size.SizeCode</option>
+                        }
+                        else
+                        {
+                            <option value="@size.SizeID">@size.SizeCode</option>
+                        }
+                    }
+                </select>
+            </label>
+
+            <label>
+                <span>Màu sắc</span>
+                <select name="colorId">
+                    <option value="">Tất cả</option>
+                    @foreach (var color in Model.Colors)
+                    {
+                        if (Model.ColorId == color.ColorID)
+                        {
+                            <option value="@color.ColorID" selected>@color.ColorName</option>
+                        }
+                        else
+                        {
+                            <option value="@color.ColorID">@color.ColorName</option>
+                        }
+                    }
+                </select>
+            </label>
+
+            <div class="aw-collection-filter-actions">
+                <button type="submit">Áp dụng</button>
+                <a asp-controller="Home" asp-action="ShopAll">Đặt lại</a>
+            </div>
+        </section>
+    </form>
+
+    @if (!Model.Products.Any())
+    {
+        <section class="aw-collection-empty">
+            <h2>Không tìm thấy sản phẩm</h2>
+            <p>Hãy thử thay đổi bộ lọc hoặc từ khóa tìm kiếm.</p>
+            <a asp-controller="Home" asp-action="ShopAll">Xem tất cả sản phẩm</a>
+        </section>
+    }
+    else
+    {
+        <section class="aw-collection-products" id="product-grid">
+            @foreach (var product in Model.Products)
+            {
+                <partial name="_ProductCard" model="product" />
+            }
+        </section>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="aw-collection-pagination" aria-label="Phân trang sản phẩm">
+                @if (Model.Page > 1)
+                {
+                    <span class="aw-pagination-arrow aw-pagination-arrow--previous">
+                        <a href="@Url.Action("ShopAll", "Home", new { page = Model.Page - 1, categoryId = Model.CategoryID, gender = Model.Gender, sizeId = Model.SizeId, colorId = Model.ColorId, minPrice = Model.MinPrice, maxPrice = Model.MaxPrice, search = Model.Search, sortBy = Model.SortBy })"
+                           aria-label="Trang trước"
+                           title="Trang trước">
+                            <svg viewBox="0 0 284.49 498.98" aria-hidden="true">
+                                <path d="M249.49 0a35 35 0 0 1 24.75 59.75L84.5 249.49l189.74 189.74a35.002 35.002 0 0 1-49.5 49.5L10.25 274.24a35 35 0 0 1 0-49.5L224.74 10.25A34.89 34.89 0 0 1 249.49 0"></path>
+                            </svg>
+                        </a>
+                    </span>
+                }
+
+                <span class="aw-pagination-page">
+                    @if (Model.Page == 1)
+                    {
+                        <span class="current" aria-current="page">1</span>
+                    }
+                    else
+                    {
+                        <a href="@Url.Action("ShopAll", "Home", new { page = 1, categoryId = Model.CategoryID, gender = Model.Gender, sizeId = Model.SizeId, colorId = Model.ColorId, minPrice = Model.MinPrice, maxPrice = Model.MaxPrice, search = Model.Search, sortBy = Model.SortBy })">1</a>
+                    }
+                </span>
+
+                @{
+                    var pageStart = Math.Max(2, Model.Page - 1);
+                    var pageEnd = Math.Min(Model.TotalPages - 1, Model.Page + 1);
+                }
+
+                @if (pageStart > 2)
+                {
+                    <span class="aw-pagination-page aw-pagination-ellipsis" aria-hidden="true">...</span>
+                }
+
+                @for (var pageNumber = pageStart; pageNumber <= pageEnd; pageNumber++)
+                {
+                    <span class="aw-pagination-page">
+                        @if (pageNumber == Model.Page)
+                        {
+                            <span class="current" aria-current="page">@pageNumber</span>
+                        }
+                        else
+                        {
+                            <a href="@Url.Action("ShopAll", "Home", new { page = pageNumber, categoryId = Model.CategoryID, gender = Model.Gender, sizeId = Model.SizeId, colorId = Model.ColorId, minPrice = Model.MinPrice, maxPrice = Model.MaxPrice, search = Model.Search, sortBy = Model.SortBy })">@pageNumber</a>
+                        }
+                    </span>
+                }
+
+                @if (pageEnd < Model.TotalPages - 1)
+                {
+                    <span class="aw-pagination-page aw-pagination-ellipsis" aria-hidden="true">...</span>
+                }
+
+                @if (Model.TotalPages > 1)
+                {
+                    <span class="aw-pagination-page">
+                        @if (Model.Page == Model.TotalPages)
+                        {
+                            <span class="current" aria-current="page">@Model.TotalPages</span>
+                        }
+                        else
+                        {
+                            <a href="@Url.Action("ShopAll", "Home", new { page = Model.TotalPages, categoryId = Model.CategoryID, gender = Model.Gender, sizeId = Model.SizeId, colorId = Model.ColorId, minPrice = Model.MinPrice, maxPrice = Model.MaxPrice, search = Model.Search, sortBy = Model.SortBy })">@Model.TotalPages</a>
+                        }
+                    </span>
+                }
+
+                @if (Model.Page < Model.TotalPages)
+                {
+                    <span class="aw-pagination-arrow aw-pagination-arrow--next">
+                        <a href="@Url.Action("ShopAll", "Home", new { page = Model.Page + 1, categoryId = Model.CategoryID, gender = Model.Gender, sizeId = Model.SizeId, colorId = Model.ColorId, minPrice = Model.MinPrice, maxPrice = Model.MaxPrice, search = Model.Search, sortBy = Model.SortBy })"
+                           aria-label="Trang tiếp theo"
+                           title="Trang tiếp theo">
+                            <svg viewBox="0 0 284.49 498.98" aria-hidden="true">
+                                <path d="M35 498.98a35 35 0 0 1-24.75-59.75l189.74-189.74L10.25 59.75a35.002 35.002 0 0 1 49.5-49.5l214.49 214.49a35 35 0 0 1 0 49.5L59.75 488.73A34.89 34.89 0 0 1 35 498.98"></path>
+                            </svg>
+                        </a>
+                    </span>
+                }
+            </nav>
+        }
+    }
+</main>
+
+@section Scripts {
+    <script>
+        const filterButton = document.getElementById('collection-filter-button');
+        const filterPanel = document.getElementById('collection-filter-panel');
+        const productGrid = document.getElementById('product-grid');
+        const viewButtons = document.querySelectorAll('[data-grid-view]');
+
+        filterButton?.addEventListener('click', function () {
+            const isOpen = filterPanel.classList.toggle('is-open');
+            this.setAttribute('aria-expanded', String(isOpen));
+        });
+
+        function setGridView(view) {
+            if (!productGrid) return;
+            productGrid.classList.remove('is-large', 'is-medium', 'is-list');
+            productGrid.classList.add(`is-${view}`);
+            viewButtons.forEach(button => {
+                const active = button.dataset.gridView === view;
+                button.classList.toggle('is-active', active);
+                button.setAttribute('aria-pressed', String(active));
+            });
+            localStorage.setItem('wearwhatever-shop-view', view);
+        }
+
+        viewButtons.forEach(button => {
+            button.addEventListener('click', () => setGridView(button.dataset.gridView));
+        });
+
+        const savedView = localStorage.getItem('wearwhatever-shop-view');
+        setGridView(['large', 'medium', 'list'].includes(savedView) ? savedView : 'medium');
+    </script>
+}
+

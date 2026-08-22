@@ -1,0 +1,140 @@
+@model ClothingStore.Models.ViewModels.HomeViewModel
+@{
+    ViewData["Title"] = "WearWhatever";
+    ViewData["BodyClass"] = "aw-home-page";
+    Layout = "_StoreLayout";
+
+    var featuredProducts = Model.FeaturedCollectionProducts.Any()
+        ? Model.FeaturedCollectionProducts
+        : Model.BestSellers
+            .Concat(Model.ShopProducts.Products)
+            .GroupBy(product => product.ProductID)
+            .Select(group => group.First())
+            .Take(4)
+            .ToList();
+
+    var homeImage01 = Url.Content("~/images/homepage/HomePage_01.png");
+    var homeImage02 = Url.Content("~/images/homepage/HomePage_02.png");
+    var homeImage03 = Url.Content("~/images/homepage/HomePage_03.png");
+    var homeImage04 = Url.Content("~/images/homepage/HomePage_04.png");
+    var homeImage05 = Url.Content("~/images/homepage/HomePage_05.png");
+    var homeImage06 = Url.Content("~/images/homepage/HomePage_06.png");
+    var homeImage07 = Url.Content("~/images/homepage/HomePage_07.png");
+    var homeImage08 = Url.Content("~/images/homepage/HomePage_08.png");
+}
+
+<div class="aw-home aw-reference-home">
+    <section class="aw-home-intro" aria-labelledby="home-hero-title">
+        <div class="aw-home-intro__content">
+            <h1 id="home-hero-title">Never lose your sense of wonder</h1>
+            <p>
+                Chúng tôi chào đón những người luôn trân trọng cá tính riêng, khám phá thế giới bằng trái tim
+                rộng mở và nguồn cảm hứng không giới hạn. Dù bạn đang định hình phong cách hay đơn giản chỉ
+                chọn điều khiến mình vui, WearWhatever luôn sẵn sàng đồng hành.
+            </p>
+            <a asp-controller="Home" asp-action="ShopAll" class="aw-home-button">Tìm hiểu thêm</a>
+        </div>
+        <div class="aw-home-intro__media">
+            <img src="@homeImage01"
+                 alt="WearWhatever campaign"
+                 fetchpriority="high" />
+        </div>
+    </section>
+
+    <section class="aw-home-promo aw-home-promo--top">
+        <a asp-controller="Home" asp-action="ShopAll" class="aw-home-promo__tile aw-home-promo__tile--portrait">
+            <img src="@homeImage02" alt="WearWhatever collection" />
+            <span>New Collection</span>
+        </a>
+        <a asp-controller="Home" asp-action="ShopAll" class="aw-home-promo__quote aw-home-promo__quote--brown">
+            <h2>A little corner of calm, wrapped in muted shades and mindful comfort.</h2>
+        </a>
+        <a asp-controller="Home" asp-action="ShopAll" class="aw-home-promo__tile aw-home-promo__tile--wide">
+            <img src="@homeImage03" alt="WearWhatever accessories" />
+        </a>
+    </section>
+
+    @if (featuredProducts.Any())
+    {
+        <section class="aw-home-featured aw-reference-shop" id="featured">
+            <header class="aw-home-section-header">
+                <h2>@Model.FeaturedCollectionName</h2>
+                <a asp-controller="Home" asp-action="ShopAll">Xem tất cả</a>
+            </header>
+            <div class="aw-home-product-grid">
+                @foreach (var product in featuredProducts)
+                {
+                    @await Html.PartialAsync("_ProductCard", product)
+                }
+            </div>
+        </section>
+    }
+
+    @if (Model.RecommendedProducts.Any())
+    {
+        <section class="aw-recommendations aw-reference-shop" aria-labelledby="recommended-title">
+            <header class="aw-recommendations__header">
+                <h2 id="recommended-title">Recommended For You</h2>
+                <p>Dựa trên sản phẩm bạn đã tìm kiếm và xem gần đây.</p>
+            </header>
+            <div class="aw-home-product-grid">
+                @foreach (var product in Model.RecommendedProducts)
+                {
+                    @await Html.PartialAsync("_ProductCard", product)
+                }
+            </div>
+        </section>
+    }
+
+    <section class="aw-home-story-grid" id="story">
+        <div class="aw-home-story-grid__image">
+            <img src="@homeImage04" alt="WearWhatever editorial one" />
+        </div>
+        <div class="aw-home-story-grid__image">
+            <img src="@homeImage05" alt="WearWhatever editorial two" />
+        </div>
+        <a asp-controller="Home" asp-action="ShopAll" class="aw-home-story-grid__copy aw-home-story-grid__copy--brown">
+            <h2>For the one who embraces bold choices and the never-ending journey of self-discovery.</h2>
+            <span class="aw-home-button aw-home-button--light">Shop now</span>
+        </a>
+        <div class="aw-home-story-grid__image">
+            <img src="@homeImage06" alt="WearWhatever editorial three" />
+        </div>
+        <div class="aw-home-story-grid__copy aw-home-story-grid__copy--cream">
+            <h2>Breaking boundaries, setting trends. Not just words, it's a lifestyle.</h2>
+        </div>
+        <a asp-controller="Home" asp-action="ShopAll" class="aw-home-story-grid__image aw-home-story-grid__image--label">
+            <img src="@homeImage07" alt="WearWhatever new collection" />
+            <span>New Collection</span>
+        </a>
+    </section>
+
+    <a asp-controller="Account" asp-action="Register" class="aw-home-banner">
+        <img src="@homeImage08" alt="Join WearWhatever" />
+    </a>
+
+    <section class="aw-home-newsletter" id="newsletter">
+        <div>
+            <p class="aw-home-newsletter__eyebrow">Stay in wonder</p>
+            <h2>Đăng ký và nhận ưu đãi</h2>
+            <p>Nhận thông tin về bộ sưu tập mới, quà tặng và những ưu đãi dành riêng cho thành viên.</p>
+            <form id="home-newsletter-form">
+                <label class="sr-only" for="home-newsletter-email">Email</label>
+                <input id="home-newsletter-email" type="email" placeholder="Nhập email của bạn" required />
+                <button type="submit" aria-label="Đăng ký nhận tin">→</button>
+            </form>
+            <small id="home-newsletter-message" aria-live="polite"></small>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById('home-newsletter-form')?.addEventListener('submit', function (event) {
+            event.preventDefault();
+            const message = document.getElementById('home-newsletter-message');
+            if (message) message.textContent = 'Cảm ơn bạn đã đăng ký nhận tin.';
+            this.reset();
+        });
+    </script>
+}

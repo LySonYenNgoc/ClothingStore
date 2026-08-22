@@ -1,0 +1,91 @@
+@model ClothingStore.Models.ViewModels.SupportChatViewModel
+@{
+    ViewData["Title"] = "Chat với Admin";
+    ViewData["BodyClass"] = "aw-support-page";
+    Layout = "~/Views/Shared/_StoreLayout.cshtml";
+}
+
+<main class="aw-support-chat">
+    <header>
+        <p>WearWhatever Support</p>
+        <h1>Chat với Admin</h1>
+        <span>Tin nhắn của bạn được lưu lại để đội ngũ cửa hàng có thể phản hồi.</span>
+    </header>
+
+    <section class="aw-support-chat__messages" aria-live="polite">
+        @if (!Model.Messages.Any())
+        {
+            <p class="aw-support-chat__empty">Hãy gửi lời nhắn đầu tiên. Chúng tôi sẽ phản hồi sớm nhất có thể.</p>
+        }
+        else
+        {
+            @foreach (var message in Model.Messages)
+            {
+                <article class="@(message.IsFromUser ? "is-user" : "is-admin")">
+                    <strong>@(message.IsFromUser ? "Bạn" : "WearWhatever")</strong>
+                    @if (!string.IsNullOrWhiteSpace(message.Content))
+                    {
+                        <p>@message.Content</p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(message.ImageUrl))
+                    {
+                        <a class="aw-support-chat__image" href="@message.ImageUrl" target="_blank" rel="noopener">
+                            <img src="@message.ImageUrl" alt="Ảnh sản phẩm được gửi trong cuộc trò chuyện" />
+                        </a>
+                    }
+                    <time datetime="@message.Timestamp.ToString("O")">@message.Timestamp.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</time>
+                </article>
+            }
+        }
+    </section>
+
+    <form asp-action="Send" method="post" enctype="multipart/form-data" class="aw-support-chat__form" id="support-chat-form">
+        @Html.AntiForgeryToken()
+        <label for="support-message">Tin nhắn</label>
+        <textarea id="support-message" name="content" maxlength="1000" rows="4"
+                  placeholder="Bạn cần WearWhatever hỗ trợ điều gì?"></textarea>
+        <div class="aw-support-chat__attachment">
+            <label for="support-image">
+                <span class="material-symbols-outlined" aria-hidden="true">add_photo_alternate</span>
+                Thêm ảnh sản phẩm
+            </label>
+            <input id="support-image" name="image" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+            <span>JPG, PNG hoặc WEBP · tối đa 5MB</span>
+        </div>
+        <div class="aw-support-chat__preview hidden" id="support-image-preview">
+            <img alt="Ảnh xem trước" />
+            <button type="button" aria-label="Xóa ảnh đã chọn">×</button>
+        </div>
+        <button type="submit" class="aw-support-chat__submit">Gửi tin nhắn</button>
+    </form>
+</main>
+
+@section Scripts {
+    <script>
+        (() => {
+            const input = document.getElementById('support-image');
+            const preview = document.getElementById('support-image-preview');
+            const image = preview?.querySelector('img');
+            const remove = preview?.querySelector('button');
+            let previewUrl;
+
+            input?.addEventListener('change', () => {
+                const file = input.files?.[0];
+                if (!file) return;
+
+                if (previewUrl) URL.revokeObjectURL(previewUrl);
+                previewUrl = URL.createObjectURL(file);
+                image.src = previewUrl;
+                preview.classList.remove('hidden');
+            });
+
+            remove?.addEventListener('click', () => {
+                input.value = '';
+                preview.classList.add('hidden');
+                image.removeAttribute('src');
+                if (previewUrl) URL.revokeObjectURL(previewUrl);
+                previewUrl = null;
+            });
+        })();
+    </script>
+}

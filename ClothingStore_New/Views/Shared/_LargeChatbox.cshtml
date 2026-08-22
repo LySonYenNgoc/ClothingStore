@@ -1,0 +1,618 @@
+<div class="large-chatbox" data-large-chat-mode="ai" aria-label="Khung chat WearWhatever">
+    <div id="large-chat-messages" class="large-chatbox__messages" aria-live="polite">
+        <div class="large-chatbox__row large-chatbox__row--bot">
+            <div class="large-chatbox__bubble large-chatbox__bubble--bot">
+                Xin chào! Mình là trợ lý của WearWhatever. Bạn cần tư vấn sản phẩm, size hay phối đồ theo phong cách nào ạ?
+            </div>
+        </div>
+    </div>
+
+    <form id="large-chat-form" class="large-chatbox__form">
+        <label class="sr-only" for="large-chat-input">Nhập tin nhắn</label>
+        <input id="large-chat-input" type="text" maxlength="500" autocomplete="off" placeholder="Nhập tin nhắn..." />
+        <button id="large-chat-send" type="submit">
+            <span class="material-symbols-outlined">send</span>
+            <span>Gửi</span>
+        </button>
+    </form>
+</div>
+
+<style>
+    .large-chat-section {
+        padding: clamp(34px, 5vw, 64px) 16px clamp(48px, 6vw, 80px);
+        background: #f9f7f2;
+        scroll-margin-top: 110px;
+    }
+
+    .large-chat-shell {
+        width: min(1080px, 100%);
+        margin: 0 auto;
+        border: 1px solid rgba(109, 75, 51, .16);
+        border-radius: 10px;
+        background: #fff;
+        box-shadow: 0 18px 48px rgba(85, 55, 34, .12);
+        overflow: hidden;
+    }
+
+    .large-chat-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 20px;
+        padding: 22px clamp(18px, 3vw, 30px);
+        background: #553722;
+        color: #fff;
+    }
+
+    .large-chat-header h2 {
+        margin: 0 0 6px;
+        font-family: var(--aw-heading-font, Georgia, "Times New Roman", serif);
+        font-size: clamp(28px, 3vw, 42px);
+        font-weight: 400;
+        line-height: 1.05;
+        color: #fff !important;
+    }
+
+    .large-chat-header p {
+        margin: 0;
+        opacity: .86;
+        color: #fff;
+    }
+
+    .large-chat-header button {
+        border: 1px solid rgba(255,255,255,.48);
+        border-radius: 999px;
+        background: transparent;
+        color: #fff;
+        padding: 9px 16px;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    .large-chatbox {
+        display: flex;
+        height: 620px;
+        flex-direction: column;
+        background: #fff;
+    }
+
+    .large-chatbox__messages {
+        flex: 1;
+        overflow-y: auto;
+        padding: clamp(18px, 3vw, 30px);
+        background:
+            linear-gradient(rgba(249, 247, 242, .92), rgba(249, 247, 242, .92)),
+            radial-gradient(circle at top left, rgba(109, 75, 51, .08), transparent 35%);
+    }
+
+    .large-chatbox__row {
+        display: flex;
+        margin-bottom: 14px;
+    }
+
+    .large-chatbox__row--user {
+        justify-content: flex-end;
+    }
+
+    .large-chatbox__row--bot {
+        justify-content: flex-start;
+    }
+
+    .large-chatbox__bubble {
+        max-width: min(76%, 720px);
+        padding: 13px 16px;
+        border-radius: 16px;
+        font-size: 1rem;
+        line-height: 1.5;
+        word-break: break-word;
+    }
+
+    .large-chatbox__bubble--user {
+        background: #553722;
+        color: #fff;
+        border-bottom-right-radius: 5px;
+    }
+
+    .large-chatbox__bubble--bot {
+        background: #fff;
+        color: #2f241d;
+        border: 1px solid rgba(109, 75, 51, .12);
+        border-bottom-left-radius: 5px;
+    }
+
+    .large-chatbox-product-card {
+        display: flex;
+        width: min(100%, 440px);
+        gap: 13px;
+        margin-top: 10px;
+        padding: 11px;
+        border: 1px solid rgba(109, 75, 51, .14);
+        border-radius: 9px;
+        background: #fff;
+        color: #2f241d;
+        text-decoration: none;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    button.large-chatbox-product-card {
+        font: inherit;
+    }
+
+    .large-chatbox-product-card img {
+        width: 76px;
+        height: 76px;
+        object-fit: cover;
+        border-radius: 7px;
+        background: #f2eee8;
+    }
+
+    .large-chatbox-product-card strong {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        line-height: 1.3;
+    }
+
+    .large-chatbox-product-card span {
+        display: block;
+        margin-top: 6px;
+        color: #b24a24;
+        font-weight: 700;
+    }
+
+    .large-chatbox-product-card del {
+        color: #9b8f87;
+        font-size: .86rem;
+        margin-left: 6px;
+        font-weight: 400;
+    }
+
+    .large-chatbox-detail {
+        width: min(100%, 620px);
+        overflow: hidden;
+        border: 1px solid rgba(109, 75, 51, .16);
+        border-radius: 14px;
+        background: #fff;
+    }
+
+    .large-chatbox-detail__media {
+        aspect-ratio: 16 / 9;
+        background: #f2eee8;
+    }
+
+    .large-chatbox-detail__media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+    .large-chatbox-detail__body {
+        padding: 16px;
+    }
+
+    .large-chatbox-detail__meta {
+        margin: 0 0 7px;
+        color: #8a6b58;
+        font-size: .86rem;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+
+    .large-chatbox-detail__body h3 {
+        margin: 0 0 8px;
+        color: #2f241d;
+        font-size: 1.16rem;
+        line-height: 1.3;
+    }
+
+    .large-chatbox-detail__price {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 10px;
+        color: #b24a24;
+        font-weight: 800;
+    }
+
+    .large-chatbox-detail__price del {
+        color: #9b8f87;
+        font-size: .9rem;
+        font-weight: 500;
+    }
+
+    .large-chatbox-detail__description {
+        margin: 0 0 12px;
+        color: #4a3a31;
+        line-height: 1.55;
+    }
+
+    .large-chatbox-detail__chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 14px;
+    }
+
+    .large-chatbox-detail__chips span {
+        border: 1px solid rgba(109, 75, 51, .18);
+        border-radius: 999px;
+        padding: 5px 9px;
+        background: #fbf8f3;
+        color: #553722;
+        font-size: .84rem;
+    }
+
+    .large-chatbox-detail__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .large-chatbox-detail__actions a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 38px;
+        border-radius: 999px;
+        padding: 0 14px;
+        background: #553722;
+        color: #fff;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+    .large-chatbox__form {
+        display: flex;
+        gap: 12px;
+        padding: 18px clamp(18px, 3vw, 30px) 22px;
+        background: #fff;
+        border-top: 1px solid rgba(109, 75, 51, .12);
+    }
+
+    .large-chatbox__form input {
+        min-width: 0;
+        flex: 1;
+        border: 1px solid rgba(109, 75, 51, .2);
+        border-radius: 999px;
+        padding: 14px 18px;
+        font-size: 1rem;
+        outline: none;
+    }
+
+    .large-chatbox__form input:focus {
+        border-color: #553722;
+        box-shadow: 0 0 0 3px rgba(85, 55, 34, .12);
+    }
+
+    .large-chatbox__form button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        border: 0;
+        border-radius: 999px;
+        background: #553722;
+        color: #fff;
+        padding: 0 22px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .large-chatbox__form button:disabled,
+    .large-chatbox__form input:disabled {
+        opacity: .62;
+        cursor: not-allowed;
+    }
+
+    @@media (max-width: 700px) {
+        .large-chat-section {
+            padding-left: 10px;
+            padding-right: 10px;
+        }
+
+        .large-chat-header {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .large-chatbox {
+            height: 75vh;
+        }
+
+        .large-chatbox__bubble {
+            max-width: 92%;
+        }
+
+        .large-chatbox__form {
+            padding: 12px;
+        }
+
+        .large-chatbox__form button span:last-child {
+            display: none;
+        }
+
+        .large-chatbox__form button {
+            width: 48px;
+            padding: 0;
+        }
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const chatbox = document.querySelector('.large-chatbox');
+    const messages = document.getElementById('large-chat-messages');
+    const form = document.getElementById('large-chat-form');
+    const input = document.getElementById('large-chat-input');
+    const sendButton = document.getElementById('large-chat-send');
+    const storageKeyPrefix = 'wearwhatever.largeChat.';
+    let isRequesting = false;
+    let pollingId = null;
+    let humanChatReady = false;
+
+    function getStorageKey() {
+        return `${storageKeyPrefix}${window.currentChatMode || 'ai'}`;
+    }
+
+    function readLocalMessages() {
+        try {
+            const raw = window.sessionStorage.getItem(getStorageKey());
+            return raw ? JSON.parse(raw) : [];
+        } catch {
+            return [];
+        }
+    }
+
+    function writeLocalMessages(items) {
+        try {
+            window.sessionStorage.setItem(getStorageKey(), JSON.stringify(items.slice(-80)));
+        } catch {
+            // Bỏ qua nếu trình duyệt chặn sessionStorage.
+        }
+    }
+
+    function rememberMessage(entry) {
+        const items = readLocalMessages();
+        items.push(entry);
+        writeLocalMessages(items);
+    }
+
+    function restoreLocalMessages() {
+        const items = readLocalMessages();
+        if (!items.length) return false;
+
+        messages.innerHTML = '';
+        items.forEach(item => {
+            if (item.kind === 'html') {
+                appendHtmlMessage(item.html, false);
+            } else {
+                appendMessage(item.text, item.fromUser, false);
+            }
+        });
+        return true;
+    }
+
+    function escapeHtml(value) {
+        return String(value || '').replace(/[&<>'"]/g, char => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            "'": '&#39;',
+            '"': '&quot;'
+        }[char]));
+    }
+
+    function parseProductCards(text) {
+        return escapeHtml(text)
+            .replace(/PRODUCTCARD\[(.*?)\|(.*?)\|(.*?)\|(.*?)\|(.*?)\]/g, function (_, name, slug, image, price, oldPrice) {
+                const oldPriceHtml = oldPrice ? `<del>${oldPrice}</del>` : '';
+                return `<button type="button" class="large-chatbox-product-card" data-chat-product-slug="${slug}">
+                    <img src="${image || '/images/placeholder.jpg'}" alt="${name}">
+                    <div><strong>${name}</strong><span>${price}${oldPriceHtml}</span></div>
+                </button>`;
+            })
+            .replace(/\n/g, '<br>');
+    }
+
+    function appendMessage(text, fromUser, persist = true) {
+        if (!text) return;
+        const row = document.createElement('div');
+        row.className = `large-chatbox__row ${fromUser ? 'large-chatbox__row--user' : 'large-chatbox__row--bot'}`;
+        row.innerHTML = `<div class="large-chatbox__bubble ${fromUser ? 'large-chatbox__bubble--user' : 'large-chatbox__bubble--bot'}">${parseProductCards(text)}</div>`;
+        messages.appendChild(row);
+        messages.scrollTop = messages.scrollHeight;
+
+        if (persist) {
+            rememberMessage({ kind: 'text', text, fromUser });
+        }
+    }
+
+    function appendHtmlMessage(html, persist = true) {
+        const row = document.createElement('div');
+        row.className = 'large-chatbox__row large-chatbox__row--bot';
+        row.innerHTML = `<div class="large-chatbox__bubble large-chatbox__bubble--bot">${html}</div>`;
+        messages.appendChild(row);
+        messages.scrollTop = messages.scrollHeight;
+
+        if (persist) {
+            rememberMessage({ kind: 'html', html });
+        }
+    }
+
+    function renderProductDetail(product) {
+        const oldPriceHtml = product.oldPrice ? `<del>${escapeHtml(product.oldPrice)}</del>` : '';
+        const stockText = product.hasStock ? 'Còn hàng' : 'Tạm hết hàng';
+        const bestSellerText = product.isBestSeller ? '<span>Best seller</span>' : '';
+        const colors = Array.isArray(product.colors) && product.colors.length
+            ? `<span>Màu: ${escapeHtml(product.colors.slice(0, 5).join(', '))}</span>`
+            : '';
+        const sizes = Array.isArray(product.sizes) && product.sizes.length
+            ? `<span>Size: ${escapeHtml(product.sizes.slice(0, 8).join(', '))}</span>`
+            : '';
+
+        return `<article class="large-chatbox-detail">
+            <div class="large-chatbox-detail__media">
+                <img src="${escapeHtml(product.image || '/images/placeholder.jpg')}" alt="${escapeHtml(product.name)}">
+            </div>
+            <div class="large-chatbox-detail__body">
+                <p class="large-chatbox-detail__meta">${escapeHtml(product.category || 'WearWhatever')}</p>
+                <h3>${escapeHtml(product.name)}</h3>
+                <div class="large-chatbox-detail__price">
+                    <span>${escapeHtml(product.price || '')}</span>${oldPriceHtml}
+                </div>
+                <p class="large-chatbox-detail__description">${escapeHtml(product.description || '')}</p>
+                <div class="large-chatbox-detail__chips">
+                    <span>${stockText}</span>
+                    ${bestSellerText}
+                    ${colors}
+                    ${sizes}
+                    ${product.material ? `<span>Chất liệu: ${escapeHtml(product.material)}</span>` : ''}
+                    ${product.fitType ? `<span>Form: ${escapeHtml(product.fitType)}</span>` : ''}
+                </div>
+                <div class="large-chatbox-detail__actions">
+                    <a href="${escapeHtml(product.url || '#')}">Xem trang sản phẩm</a>
+                </div>
+            </div>
+        </article>`;
+    }
+
+    async function showProductDetail(slug) {
+        appendMessage('Shop đang mở chi tiết sản phẩm cho bạn...', false);
+        const loadingNode = messages.lastElementChild;
+
+        try {
+            const response = await fetch(`/api/Chatbot/product-detail?slug=${encodeURIComponent(slug)}`);
+            const data = await response.json();
+            loadingNode?.remove();
+
+            if (!data.success || !data.product) {
+                appendMessage(data.message || 'Shop chưa mở được chi tiết sản phẩm này.', false);
+                return;
+            }
+
+            appendHtmlMessage(renderProductDetail(data.product));
+        } catch {
+            loadingNode?.remove();
+            appendMessage('Shop chưa mở được chi tiết sản phẩm này, bạn thử lại sau nhé.', false);
+        }
+    }
+
+    function resetMessages(mode) {
+        messages.innerHTML = '';
+        if (restoreLocalMessages()) return;
+
+        appendMessage(
+            mode === 'admin'
+                ? 'Bạn đang chat với đội ngũ hỗ trợ WearWhatever. Tin nhắn của bạn sẽ được lưu để Admin phản hồi.'
+                : 'Xin chào! Mình là trợ lý của WearWhatever. Bạn cần tư vấn sản phẩm, size hay phối đồ theo phong cách nào ạ?',
+            false
+        );
+    }
+
+    async function loadHistory() {
+        try {
+            const mode = window.currentChatMode || 'ai';
+            const response = await fetch(`/api/Chatbot/history?mode=${encodeURIComponent(mode)}`);
+            const data = await response.json();
+            if (!data.success || !Array.isArray(data.messages) || data.messages.length === 0) return;
+
+            messages.innerHTML = '';
+            writeLocalMessages([]);
+            data.messages.forEach(message => appendMessage(message.content, message.isFromUser));
+        } catch (error) {
+            console.error('Cannot load large chat history', error);
+        }
+    }
+
+    window.largeChatSetMode = function (mode) {
+        window.currentChatMode = mode;
+        chatbox.dataset.largeChatMode = mode;
+        humanChatReady = mode !== 'admin';
+        input.disabled = false;
+        sendButton.disabled = false;
+        resetMessages(mode);
+    };
+
+    window.largeChatSetHumanReady = function (isReady) {
+        humanChatReady = isReady;
+        input.disabled = !isReady && window.currentChatMode === 'admin';
+        sendButton.disabled = input.disabled;
+    };
+
+    window.largeChatAppendSystem = function (message) {
+        appendMessage(message, false);
+    };
+
+    window.largeChatStartPolling = function () {
+        loadHistory();
+        if (!pollingId) {
+            pollingId = window.setInterval(loadHistory, 3000);
+        }
+    };
+
+    window.largeChatStopPolling = function () {
+        if (pollingId) {
+            window.clearInterval(pollingId);
+            pollingId = null;
+        }
+    };
+
+    form?.addEventListener('submit', async function (event) {
+        event.preventDefault();
+
+        const message = input.value.trim();
+        if (!message || isRequesting) return;
+
+        const mode = window.currentChatMode || 'ai';
+        if (mode === 'admin' && !humanChatReady) {
+            appendMessage('Bạn cần đăng nhập để chat với người bán.', false);
+            return;
+        }
+
+        appendMessage(message, true);
+        input.value = '';
+        input.disabled = true;
+        sendButton.disabled = true;
+        isRequesting = true;
+
+        appendMessage(mode === 'admin' ? 'Đang gửi tin nhắn cho đội ngũ WearWhatever...' : 'Shop đang xem sản phẩm phù hợp cho bạn...', false);
+        const typingNode = messages.lastElementChild;
+
+        try {
+            const response = await fetch('/api/Chatbot/ask', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message, mode })
+            });
+            const result = await response.json();
+            typingNode?.remove();
+
+            if (mode === 'ai') {
+                appendMessage(result.reply || 'Shop đã nhận tin nhắn của bạn.', false);
+            } else {
+                appendMessage('Tin nhắn đã gửi, đội ngũ WearWhatever sẽ phản hồi sớm.', false);
+            }
+        } catch {
+            typingNode?.remove();
+            appendMessage('Hệ thống chat đang bận, bạn thử lại sau một chút nhé.', false);
+        } finally {
+            input.disabled = mode === 'admin' && !humanChatReady;
+            sendButton.disabled = input.disabled;
+            input.focus();
+            isRequesting = false;
+        }
+    });
+
+    messages?.addEventListener('click', function (event) {
+        const productCard = event.target.closest('[data-chat-product-slug]');
+        if (!productCard) return;
+
+        event.preventDefault();
+        showProductDetail(productCard.dataset.chatProductSlug);
+    });
+});
+</script>

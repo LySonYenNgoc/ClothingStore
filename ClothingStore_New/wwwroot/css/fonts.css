@@ -1,0 +1,66 @@
+﻿@font-face {
+    font-family: "Kanit";
+    src: url("/fonts/Kanit/Kanit-Regular.ttf") format("truetype");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Bon Foyage";
+    src: url("/fonts/BonFoyage%20VH/OpenType-PS/Bon%20Foyage.otf") format("opentype");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+:root {
+    --font-body: "Kanit", sans-serif;
+    --font-heading: "Bon Foyage", Georgia, "Times New Roman", serif;
+    --app-body-font: var(--font-body);
+    --app-heading-font: var(--font-heading);
+}
+
+html,
+body,
+button,
+input,
+textarea,
+select,
+table,
+label,
+.btn,
+.badge,
+.modal,
+.toast,
+.dropdown-menu,
+.pagination,
+.validation-summary-errors,
+.field-validation-error {
+    font-family: var(--app-body-font) !important;
+}
+
+.aw-logo,
+.brand-logo,
+.font-logo {
+    font-family: var(--app-heading-font) !important;
+}
+
+.material-symbols-outlined {
+    font-family: "Material Symbols Outlined" !important;
+}
+
+h1,
+h2,
+h3,
+.serif-font,
+.font-headline-lg,
+.font-headline-md,
+.font-display-lg,
+.aw-heading,
+.aw-about-title,
+.aw-home-section-header h2 {
+    font-family: var(--app-heading-font) !important;
+}
+
+

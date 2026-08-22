@@ -1,0 +1,258 @@
+﻿@model ClothingStore.Models.ViewModels.AdminVariantListViewModel
+@{
+    var returnUrl = ViewData["ReturnUrl"] as string ?? Url.Action("Index", "Products", new { area = "Admin" }) ?? "";
+    ViewData["Title"] = "Biến thể sản phẩm";
+
+    int SizeRank(string? sizeCode)
+    {
+        var code = (sizeCode ?? string.Empty).Trim().ToUpperInvariant();
+        return code switch
+        {
+            "ONE SIZE" or "ONESIZE" or "FREE SIZE" or "FREESIZE" or "OS" => 0,
+            "XS" => 1,
+            "S" => 2,
+            "M" => 3,
+            "L" => 4,
+            "XL" => 5,
+            "XXL" or "2XL" => 6,
+            "XXXL" or "3XL" => 7,
+            _ => 100
+        };
+    }
+}
+
+<form asp-action="BulkUpdateVariants" method="post" class="max-w-5xl mx-auto w-full">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="ProductID" value="@Model.ProductID" />
+    <input type="hidden" name="returnUrl" value="@returnUrl" />
+    
+    <!-- Page Header -->
+    <div class="mb-10 flex items-end justify-between">
+        <div>
+            <a asp-action="Index" class="inline-flex items-center text-on-surface-variant hover:text-primary transition-colors font-label-caps text-label-caps mb-4">
+                <span class="material-symbols-outlined text-sm mr-1">arrow_back</span>
+                Quay lại danh sách sản phẩm
+            </a>
+            <h2 class="font-headline-lg text-headline-lg text-on-background">@(Model.ProductID == 0 ? "Thêm sản phẩm" : "Cập nhật sản phẩm")</h2>
+        </div>
+        <div class="flex gap-4">
+            <a asp-action="Index" class="border border-primary text-primary px-6 py-2.5 font-label-caps text-label-caps rounded-DEFAULT hover:bg-surface-container transition-colors">
+                Hủy
+            </a>
+            <button type="submit" class="bg-primary text-on-primary px-6 py-2.5 font-label-caps text-label-caps rounded-DEFAULT hover:bg-on-primary-fixed-variant transition-colors flex items-center gap-2 shadow-sm uppercase tracking-widest">
+                Lưu biến thể
+                <span class="material-symbols-outlined text-[18px]">save</span>
+            </button>
+        </div>
+    </div>
+    
+    <partial name="_ProductTabs" model="Model.ProductID" />
+
+    <div class="mb-12 mt-10">
+        <div class="flex justify-between items-end">
+            <div>
+                <h2 class="font-headline-lg text-headline-lg text-on-background mb-2">Biến thể</h2>
+                <p class="font-body-lg text-body-lg text-on-surface-variant max-w-2xl">Quản lý các biến thể của sản phẩm. Bạn có thể bật/tắt, cập nhật giá và số lượng tồn kho.</p>
+            </div>
+            <!-- Progress Indication -->
+            <div class="flex gap-2">
+                <div class="w-12 h-1 bg-surface-container rounded-full overflow-hidden">
+                    <div class="w-full h-full bg-primary opacity-30"></div>
+                </div>
+                <div class="w-12 h-1 bg-surface-container rounded-full overflow-hidden">
+                    <div class="w-full h-full bg-primary opacity-30"></div>
+                </div>
+                <div class="w-12 h-1 bg-surface-container rounded-full overflow-hidden">
+                    <div class="w-full h-full bg-primary"></div>
+                </div>
+                <div class="w-12 h-1 bg-surface-container rounded-full"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Table Container -->
+    @if (Model.ProductID == 0)
+    {
+        <div class="bg-surface-container-low rounded-xl p-8 border border-outline-variant text-center mb-8">
+            <span class="material-symbols-outlined text-4xl text-outline mb-4">info</span>
+            <h3 class="font-headline-md text-on-background mb-2">Chưa thể thêm biến thể</h3>
+            <p class="font-body-md text-on-surface-variant">Vui lòng lưu thông tin cơ bản của sản phẩm trước khi bạn có thể thêm các biến thể (màu sắc, kích thước).</p>
+        </div>
+    }
+    else
+    {
+        <div class="bg-surface rounded-xl p-8 border border-outline-variant shadow-[0_4px_24px_rgba(121,87,63,0.04)] mb-8">
+            <div class="flex justify-between items-center mb-8">
+                <div>
+                    <h3 class="font-headline-md text-on-background">Danh sách biến thể</h3>
+                    <p class="font-body-sm text-on-surface-variant mt-1">Các biến thể dựa trên thuộc tính đã chọn.</p>
+                </div>
+                <div class="flex gap-4">
+                    <a asp-action="CreateVariant" asp-route-productId="@Model.ProductID" class="px-6 py-2.5 border border-primary text-primary rounded font-label-caps text-label-caps transition-colors hover:bg-surface-container shadow-sm flex items-center gap-2 uppercase tracking-widest">
+                        <span class="material-symbols-outlined text-[18px]">add</span>
+                        Thêm biến thể
+                    </a>
+                    <button type="submit" class="px-6 py-2.5 bg-primary text-on-primary rounded font-label-caps text-label-caps transition-colors hover:bg-primary-container shadow-sm flex items-center gap-2 uppercase tracking-widest">
+                        <span class="material-symbols-outlined text-[18px]">save</span>
+                        Lưu thay đổi
+                    </button>
+                </div>
+            </div>
+
+            @{
+                var sizeFilters = Model.Variants
+                    .Select(v => v.SizeCode)
+                    .Where(s => !string.IsNullOrWhiteSpace(s))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .OrderBy(SizeRank)
+                    .ThenBy(s => s)
+                    .ToList();
+            }
+            @if (sizeFilters.Any())
+            {
+                <div class="admin-variant-size-filter flex flex-wrap items-center gap-2 mb-6" aria-label="Lọc biến thể theo kích thước">
+                    <button type="button" class="admin-size-filter is-active" data-size-filter="all">
+                        Tất cả kích thước
+                    </button>
+                    @foreach (var sizeCode in sizeFilters)
+                    {
+                        <button type="button" class="admin-size-filter" data-size-filter="@sizeCode">
+                            @sizeCode
+                        </button>
+                    }
+                </div>
+            }
+
+        <!-- Matrix Table -->
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="border-b border-outline-variant">
+                        <th class="font-label-caps text-on-surface-variant pb-4 px-4 font-semibold uppercase tracking-wider w-12">Trạng thái</th>
+                        <th class="font-label-caps text-on-surface-variant pb-4 px-4 font-semibold uppercase tracking-wider">Biến thể</th>
+                        <th class="font-label-caps text-on-surface-variant pb-4 px-4 font-semibold uppercase tracking-wider">SKU</th>
+                        <th class="font-label-caps text-on-surface-variant pb-4 px-4 font-semibold uppercase tracking-wider w-32">Giá bán (₫)</th>
+                        <th class="font-label-caps text-on-surface-variant pb-4 px-4 font-semibold uppercase tracking-wider w-32">Cân nặng (g)</th>
+                        <th class="font-label-caps text-on-surface-variant pb-4 px-4 font-semibold uppercase tracking-wider w-32">Tồn kho</th>
+                        <th class="font-label-caps text-on-surface-variant pb-4 px-4 font-semibold uppercase tracking-wider w-24 text-right">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody class="font-body-md">
+                    @for(int i = 0; i < Model.Variants.Count; i++)
+                    {
+                        var variant = Model.Variants[i];
+                        <tr class="admin-variant-row border-b border-outline-variant/50 hover:bg-surface-container-low transition-colors group @(variant.IsActive ? "" : "opacity-50")"
+                            data-size-code="@variant.SizeCode">
+                            <td class="py-4 px-4">
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" name="Variants[@i].IsActive" value="true" @(variant.IsActive ? "checked" : "") class="sr-only peer" />
+                                    <div class="w-9 h-5 bg-surface-dim peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
+                                </label>
+                                <input type="hidden" name="Variants[@i].IsActive" value="false" />
+                                <input type="hidden" name="Variants[@i].VariantID" value="@variant.VariantID" />
+                            </td>
+                            <td class="py-4 px-4">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-4 h-4 rounded-full border border-outline-variant shadow-sm" style="background-color: @variant.HexCode;"></div>
+                                    <span class="text-on-background @(!variant.IsActive ? "line-through text-on-surface-variant" : "")">@variant.ColorName / @variant.SizeCode</span>
+                                </div>
+                            </td>
+                            <td class="py-4 px-4">
+                                <input name="Variants[@i].SKU" type="text" value="@variant.SKU" class="w-full bg-transparent border-0 border-b border-outline-variant focus:border-primary focus:ring-0 text-body-md py-1 px-0 transition-colors @(!variant.IsActive ? "text-on-surface-variant" : "")" />
+                            </td>
+                            <td class="py-4 px-4">
+                                <input name="Variants[@i].SellingPrice" type="number" step="1000" value="@variant.SellingPrice.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" class="w-full bg-transparent border-0 border-b border-outline-variant focus:border-primary focus:ring-0 text-body-md py-1 px-0 transition-colors @(!variant.IsActive ? "text-on-surface-variant" : "")" />
+                            </td>
+                            <td class="py-4 px-4">
+                                <input name="Variants[@i].WeightInGrams" type="number" value="@variant.WeightInGrams" class="w-full bg-transparent border-0 border-b border-outline-variant focus:border-primary focus:ring-0 text-body-md py-1 px-0 transition-colors @(!variant.IsActive ? "text-on-surface-variant" : "")" />
+                            </td>
+                            <td class="py-4 px-4">
+                                <input name="Variants[@i].PhysicalStock" type="number" value="@variant.PhysicalStock.ToString(System.Globalization.CultureInfo.InvariantCulture)" class="w-full bg-transparent border-0 border-b border-outline-variant focus:border-primary focus:ring-0 text-body-md py-1 px-0 transition-colors @(!variant.IsActive ? "text-on-surface-variant" : "")" />
+                            </td>
+                            <td class="py-4 px-4 text-right">
+                                <button type="submit"
+                                        formaction="@Url.Action("DeleteVariant", "Products", new { area = "Admin", productId = Model.ProductID })"
+                                        formmethod="post"
+                                        name="id"
+                                        value="@variant.VariantID"
+                                        formnovalidate
+                                        onclick="return confirm('Bạn có chắc muốn xóa biến thể này không?');"
+                                        class="inline-flex items-center justify-center w-9 h-9 rounded-full border border-outline-variant text-error hover:bg-error hover:text-on-error hover:border-error transition-colors"
+                                        title="Xóa biến thể @variant.ColorName / @variant.SizeCode">
+                                    <span class="material-symbols-outlined text-[18px]">delete</span>
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <p class="admin-variant-empty hidden py-8 text-center text-sm text-on-surface-variant">
+                Không có biến thể nào thuộc kích thước đang chọn.
+            </p>
+        </div>
+    </div>
+    }
+
+    <!-- Action Buttons -->
+    <div class="flex justify-between items-center pb-24">
+        <a asp-action="Attributes" asp-route-id="@Model.ProductID" class="font-label-caps text-on-surface-variant hover:text-primary transition-colors px-6 py-3 border border-outline-variant rounded font-label-caps text-label-caps uppercase tracking-widest flex items-center gap-2">
+            <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+            Trở lại
+        </a>
+        <a asp-action="Images" asp-route-id="@Model.ProductID" class="font-label-caps text-on-primary bg-primary hover:bg-primary-container transition-colors px-8 py-3 rounded shadow-sm font-label-caps text-label-caps uppercase tracking-widest flex items-center gap-2">
+            Hình ảnh
+            <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+        </a>
+    </div>
+</form>
+
+@section Styles {
+    <style>
+        .admin-size-filter {
+            min-height: 36px;
+            border: 1px solid #d4c3ba;
+            border-radius: 999px;
+            padding: 7px 14px;
+            color: #50453e;
+            background: #fff;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 160ms ease;
+        }
+
+        .admin-size-filter:hover,
+        .admin-size-filter.is-active {
+            border-color: #553722;
+            background: #553722;
+            color: #fff;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        const variantRows = [...document.querySelectorAll('.admin-variant-row')];
+        const variantEmpty = document.querySelector('.admin-variant-empty');
+
+        document.querySelectorAll('[data-size-filter]').forEach(button => {
+            button.addEventListener('click', () => {
+                const selectedSize = button.dataset.sizeFilter || 'all';
+
+                document.querySelectorAll('[data-size-filter]').forEach(item => {
+                    item.classList.toggle('is-active', item === button);
+                });
+
+                let visibleCount = 0;
+                variantRows.forEach(row => {
+                    const shouldShow = selectedSize === 'all'
+                        || String(row.dataset.sizeCode || '').toLowerCase() === selectedSize.toLowerCase();
+
+                    row.classList.toggle('hidden', !shouldShow);
+                    if (shouldShow) visibleCount++;
+                });
+
+                variantEmpty?.classList.toggle('hidden', visibleCount > 0);
+            });
+        });
+    </script>
+}

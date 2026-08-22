@@ -1,0 +1,106 @@
+name: Production CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build_test_scan:
+    name: Build, Test & Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET 8.0
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Security Scan (Gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Restore dependencies
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --configuration Release --no-restore
+
+      - name: Unit Tests
+        run: dotnet test --configuration Release --no-build --verbosity normal
+
+      - name: Install EF Core CLI
+        run: dotnet tool install --global dotnet-ef
+
+      - name: Generate EF Migration Script
+        run: |
+          dotnet ef migrations script --output migrations.sql --idempotent --project ClothingStore.csproj --context StoreDbContext
+        working-directory: .
+
+      - name: Upload Migration Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ef-migrations-script
+          path: migrations.sql
+
+  docker_build_push:
+    name: Docker Build & Push
+    needs: build_test_scan
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to DockerHub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: yourdockerhub/clothingstore:latest, yourdockerhub/clothingstore:${{ github.sha }}
+
+  deploy_staging:
+    name: Deploy to Staging
+    needs: docker_build_push
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    environment: staging
+    steps:
+      - name: Deploy to Staging Environment
+        run: |
+          echo "Deploying yourdockerhub/clothingstore:${{ github.sha }} to Staging via SSH/K8s/WebHook..."
+          # Insert actual deployment script here, e.g., SSH into staging server and run docker-compose pull && docker-compose up -d
+
+  deploy_production:
+    name: Deploy to Production
+    needs: deploy_staging
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    environment:
+      name: production
+      url: https://yourproductionurl.com
+    steps:
+      - name: Require Manual Approval
+        run: echo "Production deployment approved"
+        
+      - name: Deploy to Production Environment
+        run: |
+          echo "Deploying yourdockerhub/clothingstore:${{ github.sha }} to Production..."
+          # Insert actual deployment script here

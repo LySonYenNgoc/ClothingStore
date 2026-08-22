@@ -1,0 +1,523 @@
+﻿@model ClothingStore.Models.ViewModels.ProductEditViewModel
+@{
+    var returnUrl = ViewData["ReturnUrl"] as string ?? Url.Action("Index", "Products", new { area = "Admin" }) ?? "";
+    ViewData["Title"] = "Thuộc tính sản phẩm";
+}
+
+<div class="max-w-5xl mx-auto w-full">
+    <!-- Tiêu đề trang -->
+    <div class="mb-10 flex items-end justify-between">
+        <div>
+            <a asp-action="Index" class="inline-flex items-center text-on-surface-variant hover:text-primary transition-colors font-label-caps text-label-caps mb-4">
+                <span class="material-symbols-outlined text-sm mr-1">arrow_back</span>
+                Quay lại danh sách sản phẩm
+            </a>
+            <h2 class="font-headline-lg text-headline-lg text-on-background">
+                @(Model?.ProductID == 0 ? "Thêm sản phẩm" : "Cập nhật sản phẩm")
+            </h2>
+        </div>
+
+        <div class="flex gap-4">
+            <a asp-action="Index" class="border border-primary text-primary px-6 py-2.5 font-label-caps text-label-caps rounded-DEFAULT hover:bg-surface-container transition-colors">
+                Hủy
+            </a>
+
+            <button type="button"
+                    onclick="document.querySelector('form').submit()"
+                    class="bg-primary text-on-primary px-6 py-2.5 font-label-caps text-label-caps rounded-DEFAULT hover:bg-on-primary-fixed-variant transition-colors flex items-center gap-2 shadow-sm uppercase tracking-widest">
+                Lưu thuộc tính
+                <span class="material-symbols-outlined text-[18px]">save</span>
+            </button>
+        </div>
+    </div>
+
+    <partial name="_ProductTabs" model="Model?.ProductID ?? 0" />
+
+    <div class="mb-12 mt-10">
+        <div class="flex justify-between items-end">
+            <div>
+                <h2 class="font-headline-lg text-headline-lg text-on-background mb-2">Thuộc tính</h2>
+                <p class="font-body-lg text-body-lg text-on-surface-variant max-w-2xl">
+                    Cấu hình màu sắc, chất liệu và kích thước cho sản phẩm này. Các thuộc tính này sẽ tạo ra các SKU riêng biệt để theo dõi tồn kho.
+                </p>
+            </div>
+
+            <!-- Thanh tiến trình -->
+            <div class="flex gap-2">
+                <div class="w-12 h-1 bg-surface-container rounded-full overflow-hidden">
+                    <div class="w-full h-full bg-primary opacity-30"></div>
+                </div>
+                <div class="w-12 h-1 bg-surface-container rounded-full overflow-hidden">
+                    <div class="w-full h-full bg-primary"></div>
+                </div>
+                <div class="w-12 h-1 bg-surface-container rounded-full"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Form thuộc tính sản phẩm -->
+    <form asp-action="Attributes" method="post" class="space-y-12">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="ProductID" />
+        <input type="hidden" name="returnUrl" value="@returnUrl" />
+
+        <!-- Phần giá bán -->
+        <section class="bg-surface rounded-xl border border-outline-variant p-8 shadow-[0_4px_20px_rgba(121,87,63,0.03)]">
+            <div class="mb-6">
+                <h3 class="font-headline-md text-headline-md text-on-background mb-1">Giá bán chung</h3>
+                <p class="font-body-sm text-body-sm text-on-surface-variant">
+                    Giá bán sẽ được áp dụng cho tất cả các biến thể được tạo ra.
+                </p>
+            </div>
+
+            <div class="space-y-2 max-w-sm">
+                <label asp-for="DefaultSellingPrice" class="block font-label-caps text-label-caps text-on-surface-variant uppercase tracking-widest">
+                    Giá bán (₫)
+                </label>
+                <input asp-for="DefaultSellingPrice"
+                       type="number"
+                       step="1000"
+                       class="w-full bg-surface-container-low border-b border-x-0 border-t-0 border-outline-variant px-4 py-3 font-body-md text-body-md text-on-background focus:ring-0 focus:border-primary transition-colors" />
+            </div>
+        </section>
+
+        <!-- Phần quản lý màu sắc -->
+        <section class="bg-surface rounded-xl border border-outline-variant p-8 shadow-[0_4px_20px_rgba(121,87,63,0.03)] relative overflow-hidden">
+            <div class="absolute top-0 right-0 w-64 h-64 bg-secondary-fixed/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4 pointer-events-none"></div>
+
+            <div class="flex justify-between items-start mb-8 relative z-10">
+                <div>
+                    <h3 class="font-headline-md text-headline-md text-on-background mb-1">Bảng màu</h3>
+                    <p class="font-body-sm text-body-sm text-on-surface-variant">
+                        Chọn hoặc tạo màu sắc cho biến thể sản phẩm này. Màu sọc có thể dùng màu chính và màu phụ, không cần dùng hình ảnh.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Khung thêm / sửa màu -->
+            <div class="admin-color-form relative z-10 mb-8 rounded-xl border border-outline-variant bg-background/80 p-4">
+                <div class="admin-color-form__fields">
+                    <input type="hidden" id="admin-color-id" name="ColorID" value="0" />
+
+                    <div>
+                        <label for="admin-color-name" class="block font-label-caps text-label-caps text-on-surface-variant uppercase tracking-widest mb-2">
+                            Tên màu
+                        </label>
+                        <input id="admin-color-name"
+                               name="ColorName"
+                               maxlength="100"
+                               placeholder="Ví dụ: Navy Ivory Stripe"
+                               class="w-full bg-surface-container-low border border-outline-variant rounded px-3 py-2 text-body-md focus:border-primary focus:ring-1 focus:ring-primary transition-colors" />
+                    </div>
+
+                    <div>
+                        <label for="admin-color-hex" class="block font-label-caps text-label-caps text-on-surface-variant uppercase tracking-widest mb-2">
+                            Mã HEX chính
+                        </label>
+                        <input id="admin-color-hex"
+                               name="HexCode"
+                               value="#000000"
+                               placeholder="#000000"
+                               pattern="^#?([A-Fa-f0-9]{3}|[A-Fa-f0-9]{6})$"
+                               class="w-full bg-surface-container-low border border-outline-variant rounded px-3 py-2 text-body-md uppercase focus:border-primary focus:ring-1 focus:ring-primary transition-colors" />
+                    </div>
+
+                    <div>
+                        <label for="admin-color-second-hex" class="block font-label-caps text-label-caps text-on-surface-variant uppercase tracking-widest mb-2">
+                            Mã HEX phụ
+                        </label>
+                        <input id="admin-color-second-hex"
+                               name="SecondHexCode"
+                               placeholder="#f5efe3"
+                               pattern="^#?([A-Fa-f0-9]{3}|[A-Fa-f0-9]{6})$"
+                               class="w-full bg-surface-container-low border border-outline-variant rounded px-3 py-2 text-body-md uppercase focus:border-primary focus:ring-1 focus:ring-primary transition-colors" />
+                    </div>
+
+                    <div>
+                        <label for="admin-color-type" class="block font-label-caps text-label-caps text-on-surface-variant uppercase tracking-widest mb-2">
+                            Loại màu
+                        </label>
+                        <select id="admin-color-type"
+                                name="ColorType"
+                                class="w-full bg-surface-container-low border border-outline-variant rounded px-3 py-2 text-body-md focus:border-primary focus:ring-1 focus:ring-primary transition-colors">
+                            <option value="Solid">Màu trơn</option>
+                            <option value="Stripe">Màu sọc</option>
+                            <option value="MultiColor">Phối màu</option>
+                            <option value="Pattern">Họa tiết</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="admin-color-picker" class="block font-label-caps text-label-caps text-on-surface-variant uppercase tracking-widest mb-2">
+                            Chọn màu chính
+                        </label>
+                        <input id="admin-color-picker"
+                               type="color"
+                               value="#000000"
+                               class="admin-color-picker w-full h-[42px] rounded border border-outline-variant bg-white p-1 cursor-pointer" />
+                    </div>
+                </div>
+
+                <div class="admin-color-form__actions flex flex-col justify-end gap-3">
+                    <label class="flex items-center gap-2 text-sm text-on-surface-variant">
+                        <input id="admin-color-active"
+                               type="checkbox"
+                               name="IsActive"
+                               value="true"
+                               checked
+                               class="rounded text-primary focus:ring-primary" />
+                        <input type="hidden" name="IsActive" value="false" />
+                        Đang hoạt động
+                    </label>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="submit"
+                                formaction="@Url.Action("SaveColor", "Products", new { area = "Admin", productId = Model?.ProductID ?? 0 })"
+                                formmethod="post"
+                                class="bg-primary text-on-primary rounded px-4 py-2.5 text-sm font-medium hover:bg-primary-container hover:text-on-primary-container transition-colors">
+                            Lưu màu
+                        </button>
+
+                        <button type="button"
+                                id="reset-color-editor"
+                                class="border border-outline-variant text-on-surface rounded px-4 py-2.5 text-sm font-medium hover:bg-surface-container transition-colors">
+                            Làm mới
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Danh sách màu -->
+            <div class="admin-color-list relative z-10">
+                @foreach (var color in Model?.AvailableColors ?? Enumerable.Empty<ClothingStore.Models.ViewModels.ColorFilterViewModel>())
+                {
+                    var colorType = string.IsNullOrWhiteSpace(color.ColorType) ? "Solid" : color.ColorType;
+
+                    var swatchStyle = colorType == "Stripe" && !string.IsNullOrWhiteSpace(color.SecondHexCode)
+                        ? $"background: repeating-linear-gradient(45deg, {color.HexCode} 0px, {color.HexCode} 8px, {color.SecondHexCode} 8px, {color.SecondHexCode} 16px);"
+                        : colorType == "MultiColor" && !string.IsNullOrWhiteSpace(color.SecondHexCode)
+                            ? $"background: linear-gradient(135deg, {color.HexCode} 0%, {color.HexCode} 50%, {color.SecondHexCode} 50%, {color.SecondHexCode} 100%);"
+                            : colorType == "Pattern" && !string.IsNullOrWhiteSpace(color.SwatchImage)
+                                ? $"background-image: url('{color.SwatchImage}'); background-size: cover; background-position: center;"
+                                : $"background-color: {color.HexCode};";
+
+                    <div class="admin-color-option relative block">
+                        <label class="cursor-pointer relative block">
+                            <input type="checkbox"
+                                   name="SelectedColors"
+                                   value="@color.ColorID"
+                                   class="peer hidden"
+                                   @(Model?.SelectedColors?.Contains(color.ColorID) == true ? "checked" : "") />
+
+                            <div class="admin-color-chip group border border-outline-variant rounded-lg bg-background transition-all peer-checked:border-blue-500 peer-checked:ring-2 peer-checked:ring-blue-500 hover:border-blue-500/50">
+                                <div class="admin-color-swatch rounded-full shadow-sm swatch-texture" style="@swatchStyle"></div>
+
+                                <h4 class="admin-color-name font-body-sm text-body-sm font-medium text-on-background">
+                                    @color.ColorName
+                                </h4>
+
+                                <p class="admin-color-meta font-body-sm text-body-sm text-on-surface-variant">
+                                    @color.HexCode
+                                    @if (!string.IsNullOrWhiteSpace(color.SecondHexCode))
+                                    {
+                                        <span> / @color.SecondHexCode</span>
+                                    }
+                                </p>
+
+                                <p class="admin-color-type font-body-sm text-body-sm text-on-surface-variant">
+                                    @switch (colorType)
+                                    {
+                                        case "Stripe":
+                                            <span>Màu sọc</span>
+                                            break;
+                                        case "MultiColor":
+                                            <span>Phối màu</span>
+                                            break;
+                                        case "Pattern":
+                                            <span>Họa tiết</span>
+                                            break;
+                                        default:
+                                            <span>Màu trơn</span>
+                                            break;
+                                    }
+                                </p>
+
+                                <!-- Dấu chọn màu -->
+                                <div class="admin-color-check absolute bg-blue-500 text-white rounded-full flex items-center justify-center opacity-0 peer-checked:opacity-100 transition-opacity shadow-sm">
+                                    <span class="material-symbols-outlined" style="font-size: 16px;">check</span>
+                                </div>
+                            </div>
+                        </label>
+
+                        <div class="admin-color-actions absolute flex gap-1">
+                            <button type="button"
+                                    class="admin-color-edit w-8 h-8 rounded-full bg-white border border-outline-variant text-on-surface-variant grid place-items-center hover:bg-primary hover:text-on-primary hover:border-primary transition-colors shadow-sm"
+                                    data-color-id="@color.ColorID"
+                                    data-color-name="@color.ColorName"
+                                    data-color-hex="@color.HexCode"
+                                    data-color-second-hex="@color.SecondHexCode"
+                                    data-color-type="@colorType"
+                                    aria-label="Sửa màu @color.ColorName">
+                                <span class="material-symbols-outlined text-[16px]">edit</span>
+                            </button>
+
+                            <button type="submit"
+                                    name="colorId"
+                                    value="@color.ColorID"
+                                    formaction="@Url.Action("DeleteColor", "Products", new { area = "Admin", productId = Model?.ProductID ?? 0 })"
+                                    formmethod="post"
+                                    formnovalidate
+                                    onclick="return confirm('Xóa hoặc ẩn màu này? Nếu màu đang được dùng trong biến thể, hệ thống sẽ chỉ ẩn màu để giữ an toàn dữ liệu.');"
+                                    class="w-8 h-8 rounded-full bg-white border border-outline-variant text-error grid place-items-center hover:bg-error hover:text-on-error hover:border-error transition-colors shadow-sm"
+                                    aria-label="Xóa màu @color.ColorName">
+                                <span class="material-symbols-outlined text-[16px]">delete</span>
+                            </button>
+                        </div>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <!-- Phần quản lý kích thước -->
+        <section class="bg-surface rounded-xl border border-outline-variant p-8 shadow-[0_4px_20px_rgba(121,87,63,0.03)]">
+            <div class="mb-6">
+                <h3 class="font-headline-md text-headline-md text-on-background mb-1">Cấu hình kích thước</h3>
+                <p class="font-body-sm text-body-sm text-on-surface-variant">
+                    Định nghĩa các kích thước có sẵn. Nhấn enter hoặc dấu phẩy để thêm thẻ mới.
+                </p>
+            </div>
+
+            <div class="border-b border-outline-variant pb-6 mb-6">
+                <div class="flex flex-wrap gap-3">
+                    @foreach (var size in Model?.AvailableSizes ?? Enumerable.Empty<ClothingStore.Models.ViewModels.SizeFilterViewModel>())
+                    {
+                        <label class="cursor-pointer relative inline-block">
+                            <input type="checkbox"
+                                   name="SelectedSizes"
+                                   value="@size.SizeID"
+                                   class="peer hidden"
+                                   @(Model?.SelectedSizes?.Contains(size.SizeID) == true ? "checked" : "") />
+
+                            <div class="px-6 py-3 border border-outline-variant rounded-lg bg-surface-container-low transition-all peer-checked:border-blue-500 peer-checked:ring-2 peer-checked:ring-blue-500 peer-checked:bg-blue-50 hover:border-blue-500/50 flex items-center gap-2">
+                                <span class="font-body-md text-body-md font-medium text-on-background peer-checked:text-blue-600 transition-colors">
+                                    @size.SizeCode
+                                </span>
+                            </div>
+                        </label>
+                    }
+                </div>
+            </div>
+
+            <div class="bg-surface-container-low rounded-lg p-4 flex gap-4 items-start border border-outline-variant/50">
+                <span class="material-symbols-outlined text-secondary mt-0.5">info</span>
+                <div>
+                    <h4 class="font-body-sm text-body-sm font-medium text-on-background">Kích thước chuẩn Editorial</h4>
+                    <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">
+                        Cân nhắc tạo hướng dẫn chọn size riêng cho kiểu dáng này. Các form rộng có thể cần ít tùy chọn size hơn.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Điều hướng -->
+        <div class="flex justify-between items-center pt-8 border-t border-outline-variant">
+            <a asp-action="@(Model?.ProductID == 0 ? "Create" : "Edit")"
+               asp-route-id="@(Model?.ProductID == 0 ? null : Model?.ProductID)"
+               class="px-6 py-3 border border-outline text-on-surface rounded font-label-caps text-label-caps hover:bg-surface-container transition-colors uppercase tracking-widest flex items-center gap-2">
+                <span class="material-symbols-outlined" style="font-size: 18px;">arrow_back</span>
+                Trở lại
+            </a>
+
+            <button type="button"
+                    onclick="document.querySelector('form').submit()"
+                    class="px-8 py-3 bg-primary text-on-primary rounded font-label-caps text-label-caps hover:bg-primary-container hover:text-on-primary-container transition-colors shadow-sm uppercase tracking-widest flex items-center gap-2">
+                Tạo biến thể
+                <span class="material-symbols-outlined" style="font-size: 18px;">arrow_forward</span>
+            </button>
+        </div>
+    </form>
+</div>
+
+@section Styles {
+    <style>
+        .swatch-texture {
+            background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23000000' fill-opacity='0.02' fill-rule='evenodd'%3E%3Ccircle cx='3' cy='3' r='3'/%3E%3Ccircle cx='13' cy='13' r='3'/%3E%3C/g%3E%3C/svg%3E");
+            background-size: cover;
+            background-position: center;
+        }
+
+        .admin-color-form {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(180px, 220px);
+            gap: 14px;
+            align-items: end;
+        }
+
+        .admin-color-form__fields {
+            display: grid;
+            grid-template-columns: minmax(180px, 1.4fr) repeat(3, minmax(130px, 0.8fr)) minmax(88px, 0.55fr);
+            gap: 12px;
+            align-items: end;
+        }
+
+        .admin-color-form label {
+            margin-bottom: 6px;
+        }
+
+        .admin-color-form input,
+        .admin-color-form select {
+            min-height: 42px;
+        }
+
+        .admin-color-picker {
+            max-width: 96px;
+        }
+
+        .admin-color-list {
+            max-height: 148px;
+            overflow-y: auto;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 2px 6px 2px 2px;
+            scrollbar-width: thin;
+            scrollbar-color: #b79c88 transparent;
+        }
+
+        .admin-color-list::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .admin-color-list::-webkit-scrollbar-thumb {
+            background: #b79c88;
+            border-radius: 999px;
+        }
+
+        .admin-color-option {
+            width: min(100%, 228px);
+        }
+
+        .admin-color-chip {
+            min-height: 62px;
+            padding: 8px 72px 8px 10px;
+            display: grid;
+            grid-template-columns: 30px minmax(0, 1fr);
+            column-gap: 8px;
+            align-items: center;
+        }
+
+        .admin-color-swatch {
+            width: 28px;
+            height: 28px;
+            grid-row: span 2;
+            border: 1px solid rgba(80, 69, 62, 0.25);
+        }
+
+        .admin-color-name {
+            line-height: 1.2;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .admin-color-meta,
+        .admin-color-type {
+            display: none;
+        }
+
+        .admin-color-check {
+            top: 8px;
+            right: 8px;
+            width: 20px;
+            height: 20px;
+        }
+
+        .admin-color-actions {
+            right: 8px;
+            bottom: 8px;
+        }
+
+        .admin-color-actions button {
+            width: 26px;
+            height: 26px;
+        }
+
+        @@media (max-width: 1024px) {
+            .admin-color-form {
+                grid-template-columns: 1fr;
+            }
+
+            .admin-color-form__fields {
+                grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            }
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        const colorIdInput = document.getElementById('admin-color-id');
+        const colorNameInput = document.getElementById('admin-color-name');
+        const colorHexInput = document.getElementById('admin-color-hex');
+        const colorSecondHexInput = document.getElementById('admin-color-second-hex');
+        const colorTypeInput = document.getElementById('admin-color-type');
+        const colorPickerInput = document.getElementById('admin-color-picker');
+        const colorActiveInput = document.getElementById('admin-color-active');
+        const resetColorEditorButton = document.getElementById('reset-color-editor');
+
+        function normalizeColorHex(value) {
+            const trimmed = (value || '').trim();
+            return trimmed && !trimmed.startsWith('#') ? `#${trimmed}` : trimmed;
+        }
+
+        function setColorEditor(id, name, hex, isActive = true, secondHex = '', colorType = 'Solid') {
+            const normalizedHex = normalizeColorHex(hex || '#000000');
+            const normalizedSecondHex = secondHex ? normalizeColorHex(secondHex) : '';
+
+            colorIdInput.value = id || '0';
+            colorNameInput.value = name || '';
+            colorHexInput.value = normalizedHex.toUpperCase();
+            colorSecondHexInput.value = normalizedSecondHex ? normalizedSecondHex.toUpperCase() : '';
+            colorTypeInput.value = colorType || 'Solid';
+            colorActiveInput.checked = isActive;
+
+            if (/^#([A-Fa-f0-9]{6})$/.test(normalizedHex)) {
+                colorPickerInput.value = normalizedHex;
+            }
+
+            colorNameInput.focus();
+        }
+
+        document.querySelectorAll('.admin-color-edit').forEach(button => {
+            button.addEventListener('click', event => {
+                event.preventDefault();
+                event.stopPropagation();
+
+                setColorEditor(
+                    button.dataset.colorId,
+                    button.dataset.colorName,
+                    button.dataset.colorHex,
+                    true,
+                    button.dataset.colorSecondHex,
+                    button.dataset.colorType
+                );
+            });
+        });
+
+        colorHexInput?.addEventListener('input', event => {
+            const normalizedHex = normalizeColorHex(event.target.value);
+
+            if (/^#([A-Fa-f0-9]{6})$/.test(normalizedHex)) {
+                colorPickerInput.value = normalizedHex;
+            }
+        });
+
+        colorPickerInput?.addEventListener('input', event => {
+            colorHexInput.value = event.target.value.toUpperCase();
+        });
+
+        resetColorEditorButton?.addEventListener('click', () => {
+            setColorEditor('0', '', '#000000', true, '', 'Solid');
+        });
+    </script>
+}

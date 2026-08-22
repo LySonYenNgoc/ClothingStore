@@ -1,0 +1,139 @@
+﻿@model ClothingStore.Services.Shipping.DemoFailureService
+@{
+    ViewData["Title"] = "Hybrid Shipping Sandbox (Epic D.2.4)";
+}
+
+<div class="mb-8">
+    <h1 class="font-headline-lg text-[32px] leading-[40px] font-semibold text-primary mb-2">@ViewData["Title"]</h1>
+    <nav class="flex text-sm text-gray-500" aria-label="Breadcrumb">
+        <ol class="inline-flex items-center space-x-1 md:space-x-3">
+            <li class="inline-flex items-center">
+                <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="inline-flex items-center hover:text-primary transition-colors">
+                    Dashboard
+                </a>
+            </li>
+            <li>
+                <div class="flex items-center">
+                    <svg class="w-3 h-3 mx-1 text-gray-400" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 6 10">
+                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 9 4-4-4-4"/>
+                    </svg>
+                    <span class="ml-1 font-medium text-gray-700 md:ml-2">Shipping Simulation</span>
+                </div>
+            </li>
+        </ol>
+    </nav>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="p-4 mb-6 text-sm text-green-800 rounded-lg bg-green-50 border border-green-200" role="alert">
+        @TempData["Success"]
+    </div>
+}
+
+<div class="p-4 mb-8 text-blue-800 border border-blue-300 rounded-lg bg-blue-50 flex items-start gap-4">
+    <svg class="flex-shrink-0 w-6 h-6 mt-0.5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 20 20">
+        <path d="M10 .5a9.5 9.5 0 1 0 9.5 9.5A9.51 9.51 0 0 0 10 .5ZM9.5 4a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3ZM12 15H8a1 1 0 0 1 0-2h1v-3H8a1 1 0 0 1 0-2h2a1 1 0 0 1 1 1v4h1a1 1 0 0 1 0 2Z"/>
+    </svg>
+    <div>
+        <div class="flex items-center gap-2 font-medium">
+            Current Shipping Mode:
+            <span class="inline-flex items-center rounded-md bg-blue-100 px-2 py-1 text-xs font-medium text-blue-700 ring-1 ring-inset ring-blue-700/10 uppercase tracking-wide">
+                @ViewBag.Mode
+            </span>
+        </div>
+        <p class="mt-1 text-sm">Thay đổi Mode trong <code class="bg-blue-100 px-1 py-0.5 rounded text-blue-800">appsettings.json</code> (ShippingSettings:Mode)</p>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-8">
+    <!-- Failure Injection -->
+    <div class="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 flex items-center gap-2">
+            <svg class="w-5 h-5 text-gray-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <path stroke="currentColor" stroke-linecap="round" stroke-width="2" d="M20 6H10m0 0a2 2 0 1 0-4 0m4 0a2 2 0 1 1-4 0m0 0H4m16 6h-2m0 0a2 2 0 1 0-4 0m4 0a2 2 0 1 1-4 0m0 0H4m16 6H10m0 0a2 2 0 1 0-4 0m4 0a2 2 0 1 1-4 0m0 0H4"/>
+            </svg>
+            <h3 class="text-lg font-semibold text-gray-900">Failure Injection (0-100%)</h3>
+        </div>
+        <div class="p-6">
+            <form asp-action="UpdateFailures" method="post" class="space-y-6">
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="block text-sm font-medium text-gray-700">Create Shipment Failure</label>
+                        <span class="text-sm font-semibold text-primary"><output>@Model.CreateShipmentFailurePercent</output>%</span>
+                    </div>
+                    <input type="range" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-primary" min="0" max="100" asp-for="CreateShipmentFailurePercent" oninput="this.previousElementSibling.lastElementChild.firstElementChild.value = this.value">
+                </div>
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="block text-sm font-medium text-gray-700">Timeout API</label>
+                        <span class="text-sm font-semibold text-primary"><output>@Model.TimeoutPercent</output>%</span>
+                    </div>
+                    <input type="range" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-primary" min="0" max="100" asp-for="TimeoutPercent" oninput="this.previousElementSibling.lastElementChild.firstElementChild.value = this.value">
+                </div>
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="block text-sm font-medium text-gray-700">Invalid Webhook Signature</label>
+                        <span class="text-sm font-semibold text-primary"><output>@Model.InvalidWebhookSignaturePercent</output>%</span>
+                    </div>
+                    <input type="range" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-primary" min="0" max="100" asp-for="InvalidWebhookSignaturePercent" oninput="this.previousElementSibling.lastElementChild.firstElementChild.value = this.value">
+                </div>
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="block text-sm font-medium text-gray-700">Tracking API Error</label>
+                        <span class="text-sm font-semibold text-primary"><output>@Model.TrackingErrorPercent</output>%</span>
+                    </div>
+                    <input type="range" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-primary" min="0" max="100" asp-for="TrackingErrorPercent" oninput="this.previousElementSibling.lastElementChild.firstElementChild.value = this.value">
+                </div>
+                <div class="pt-4">
+                    <button type="submit" class="inline-flex justify-center items-center px-4 py-2 text-sm font-medium text-white bg-primary hover:bg-primary-dark rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors">
+                        Cập nhật cấu hình
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Manual Actions -->
+    <div class="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden h-fit">
+        <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 flex items-center gap-2">
+            <svg class="w-5 h-5 text-gray-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+            </svg>
+            <h3 class="text-lg font-semibold text-gray-900">Manual Actions</h3>
+        </div>
+        <div class="p-6 space-y-6">
+            <form asp-action="GenerateWebhook" method="post">
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <input type="text" name="trackingCode" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary focus:border-primary block w-full p-2.5" placeholder="MOCK-2026-..." required />
+                    <select name="status" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary focus:border-primary block w-full sm:w-auto p-2.5">
+                        <option value="ready_to_pick">ready_to_pick</option>
+                        <option value="picking">picking</option>
+                        <option value="delivering">delivering</option>
+                        <option value="delivered">delivered</option>
+                        <option value="return">return</option>
+                    </select>
+                    <button type="submit" class="text-white bg-yellow-500 hover:bg-yellow-600 focus:ring-4 focus:ring-yellow-300 font-medium rounded-lg text-sm px-5 py-2.5 focus:outline-none transition-colors whitespace-nowrap">
+                        Gửi Fake Webhook
+                    </button>
+                </div>
+            </form>
+            
+            <hr class="border-gray-200" />
+            
+            <div class="flex flex-wrap gap-3">
+                <form asp-action="GenerateDeadLetter" method="post">
+                    <button type="submit" class="text-white bg-red-600 hover:bg-red-700 focus:ring-4 focus:ring-red-300 font-medium rounded-lg text-sm px-5 py-2.5 focus:outline-none transition-colors">
+                        Tạo Fake Dead Letter
+                    </button>
+                </form>
+                <form asp-action="GenerateSystemAlert" method="post">
+                    <button type="submit" class="text-gray-900 bg-white border border-gray-300 hover:bg-gray-100 focus:ring-4 focus:ring-gray-200 font-medium rounded-lg text-sm px-5 py-2.5 focus:outline-none transition-colors">
+                        Tạo System Alert
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+

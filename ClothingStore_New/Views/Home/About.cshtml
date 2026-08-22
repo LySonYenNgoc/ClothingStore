@@ -1,0 +1,159 @@
+﻿@{
+    ViewData["Title"] = "About Us";
+    ViewData["BodyClass"] = "aw-about-page";
+    Layout = "~/Views/Shared/_StoreLayout.cshtml";
+
+    var heroImage = Url.Content("~/images/about/AW-0933.png");
+    var manifestoImage = Url.Content("~/images/about/IMG_3609.png");
+}
+
+<main class="aw-about" aria-labelledby="about-title">
+    <section class="aw-about-hero">
+        <div class="aw-about-hero__content">
+            <h1 id="about-title" class="aw-about-title">About Us</h1>
+            <p class="aw-about-lede">We are a creative playground for free spirits.</p>
+            <p class="aw-about-text">
+                Born from a love of self-expression, creativity, and endless curiosity,
+                WearWhatever celebrates the bold, the stylish, and the never-ending
+                journey of discovering who you are.
+            </p>
+            <p class="aw-about-text">
+                We welcome everyone who celebrates their individuality. Whether you are
+                redefining your style, expressing your vibe, or simply following what makes
+                you smile, we are here to cheer you on every step of the way.
+            </p>
+        </div>
+        <figure class="aw-about-hero__image">
+            <img src="@heroImage"
+                 alt="WearWhatever editorial portrait"
+                 fetchpriority="high" />
+        </figure>
+    </section>
+
+    <section class="aw-about-editorial" aria-label="WearWhatever manifesto">
+        <figure class="aw-about-editorial__image">
+            <img src="@manifestoImage" alt="WearWhatever lifestyle textile detail" />
+            <figcaption>Keep wondering and never lose your sense of wonder.</figcaption>
+        </figure>
+
+        <aside id="chat-section" class="aw-about-contact contact-chat-panel" aria-labelledby="about-contact-title">
+            <h2 id="about-contact-title" class="aw-about-contact__title">Don't hesitate to contact us</h2>
+            <div id="contact-chat-options" class="aw-about-contact__grid">
+                <button id="open-admin-chat" type="button" class="aw-about-contact__card">
+                    <span class="aw-about-contact__card-title">Chat với Admin</span>
+                    <span class="aw-about-contact__text">Trao đổi trực tiếp với đội ngũ hỗ trợ của WearWhatever.</span>
+                    <span class="aw-about-contact__button">Bắt đầu chat</span>
+                </button>
+                <button id="open-ai-chat" type="button" class="aw-about-contact__card">
+                    <span class="aw-about-contact__card-title">Chat AI</span>
+                    <span class="aw-about-contact__text">Nhận gợi ý nhanh từ trợ lý AI của WearWhatever.</span>
+                    <span class="aw-about-contact__button">Chat với AI</span>
+                </button>
+            </div>
+        </aside>
+    </section>
+
+    <section id="large-chat-section" class="large-chat-section" style="display:none;">
+        <div class="large-chat-shell">
+            <div class="large-chat-header">
+                <div>
+                    <h2 id="large-chat-title">WearWhatever Assistant</h2>
+                    <p id="large-chat-subtitle">Nhận tư vấn nhanh từ trợ lý AI của WearWhatever.</p>
+                </div>
+                <button id="close-large-chat" type="button">Đóng</button>
+            </div>
+
+            <div id="large-chat-host">
+                @await Html.PartialAsync("_LargeChatbox")
+            </div>
+        </div>
+    </section>
+</main>
+
+@section Scripts {
+    <script>
+        window.currentChatMode = 'ai';
+
+        async function requestHumanChat() {
+            try {
+                const response = await fetch('/api/Chatbot/request-human', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                if (response.status === 401) {
+                    window.largeChatAppendSystem?.('Bạn cần đăng nhập để chat với người bán.');
+                    window.largeChatSetHumanReady?.(false);
+                    return false;
+                }
+
+                const data = await response.json();
+                if (!data.success) {
+                    window.largeChatAppendSystem?.(data.message || 'Bạn cần đăng nhập để chat với người bán.');
+                    window.largeChatSetHumanReady?.(false);
+                    return false;
+                }
+
+                window.largeChatSetHumanReady?.(true);
+                return true;
+            } catch {
+                window.largeChatAppendSystem?.('Chưa thể kết nối người bán, bạn thử lại sau nhé.');
+                window.largeChatSetHumanReady?.(false);
+                return false;
+            }
+        }
+
+        async function openLargeChat(mode) {
+            window.currentChatMode = mode;
+
+            const section = document.getElementById('large-chat-section');
+            const title = document.getElementById('large-chat-title');
+            const subtitle = document.getElementById('large-chat-subtitle');
+
+            if (mode === 'admin') {
+                title.textContent = 'Chat với đội ngũ WearWhatever';
+                subtitle.textContent = 'Bạn đang trò chuyện trực tiếp với đội ngũ hỗ trợ.';
+            } else {
+                title.textContent = 'WearWhatever Assistant';
+                subtitle.textContent = 'Nhận tư vấn nhanh từ trợ lý AI của WearWhatever.';
+            }
+
+            section.style.display = 'block';
+            window.largeChatSetMode?.(mode);
+            section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+            if (mode === 'admin') {
+                const isReady = await requestHumanChat();
+                if (isReady) {
+                    window.largeChatStartPolling?.();
+                }
+            } else {
+                window.largeChatStopPolling?.();
+            }
+
+            setTimeout(function () {
+                document.getElementById('large-chat-input')?.focus();
+            }, 400);
+        }
+
+        document.getElementById('open-ai-chat')?.addEventListener('click', function () {
+            openLargeChat('ai');
+        });
+
+        document.getElementById('open-admin-chat')?.addEventListener('click', function () {
+            openLargeChat('admin');
+        });
+
+        document.getElementById('close-large-chat')?.addEventListener('click', function () {
+            document.getElementById('large-chat-section').style.display = 'none';
+            window.largeChatStopPolling?.();
+        });
+
+        document.addEventListener('DOMContentLoaded', function () {
+            if (window.location.hash === '#chat-section') {
+                document.getElementById('chat-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        });
+    </script>
+}
+

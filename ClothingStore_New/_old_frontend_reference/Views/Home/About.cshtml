@@ -1,0 +1,143 @@
+@{
+    ViewData["Title"] = "About Us";
+    ViewData["BodyClass"] = "aw-about-page";
+    Layout = "~/Views/Shared/_StoreLayout.cshtml";
+}
+
+<main class="aw-about">
+    <section class="aw-about-hero">
+        <div class="aw-about-hero__copy">
+            <h1>About Us</h1>
+            <strong>We are a creative playground for free spirits.</strong>
+            <p>
+                Born from a love of self-expression, creativity, and endless curiosity,
+                our brand celebrates bold choices, personal style and the never-ending journey
+                of discovering who you are.
+            </p>
+            <p>
+                We welcome everyone who celebrates their individuality — those who explore
+                the world with open hearts and inspired minds. Whether redefining your style,
+                expressing your vibe, or simply following what makes you smile, we're here
+                to cheer you on every step of the way.
+            </p>
+        </div>
+        <figure class="aw-about-hero__media">
+            <img src="~/images/about/AW-0933.png"
+                 alt="WearWhatever và tinh thần khám phá mỗi ngày"
+                 fetchpriority="high" />
+        </figure>
+    </section>
+
+    <section class="aw-about-manifesto">
+        <div class="aw-about-manifesto__media">
+            <img src="~/images/about/IMG_3609.png"
+                 alt="Không gian sống và cảm hứng của WearWhatever" />
+            <div>
+                <p>Keep wondering</p>
+                <h2>Never lose your sense of wonder.</h2>
+            </div>
+        </div>
+
+        <aside class="aw-about-contact" aria-labelledby="about-contact-title">
+            <h2 id="about-contact-title">Don’t hesitate to contact us</h2>
+            <div class="aw-about-contact__actions">
+                <a asp-controller="SupportChat" asp-action="Index" class="aw-about-contact__button">
+                    Chat với Admin
+                </a>
+                <button type="button"
+                        class="aw-about-contact__button aw-about-contact__button--outline"
+                        id="open-ai-chat">
+                    Chatbox AI
+                </button>
+            </div>
+        </aside>
+    </section>
+</main>
+
+<div class="aw-ai-chat" id="ai-chat" aria-hidden="true">
+    <div class="aw-ai-chat__panel" role="dialog" aria-modal="true" aria-labelledby="ai-chat-title">
+        <header>
+            <div>
+                <span>WearWhatever Assistant</span>
+                <h2 id="ai-chat-title">Tôi có thể giúp gì cho bạn?</h2>
+            </div>
+            <button type="button" id="close-ai-chat" aria-label="Đóng chatbox">×</button>
+        </header>
+        <div class="aw-ai-chat__messages" id="ai-chat-messages" aria-live="polite">
+            <p class="is-bot">Xin chào! Bạn có thể hỏi tôi về size, giao hàng, đổi trả hoặc cách đặt hàng.</p>
+        </div>
+        <div class="aw-ai-chat__suggestions">
+            <button type="button" data-question="Tư vấn chọn size">Tư vấn size</button>
+            <button type="button" data-question="Chính sách đổi trả">Đổi trả</button>
+            <button type="button" data-question="Thời gian giao hàng">Giao hàng</button>
+        </div>
+        <form id="ai-chat-form">
+            <label class="sr-only" for="ai-chat-input">Nhập câu hỏi</label>
+            <input id="ai-chat-input" type="text" maxlength="300" placeholder="Nhập câu hỏi của bạn..." required />
+            <button type="submit" aria-label="Gửi câu hỏi">→</button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const chat = document.getElementById('ai-chat');
+            const openButton = document.getElementById('open-ai-chat');
+            const closeButton = document.getElementById('close-ai-chat');
+            const form = document.getElementById('ai-chat-form');
+            const input = document.getElementById('ai-chat-input');
+            const messages = document.getElementById('ai-chat-messages');
+            const answers = [
+                { keys: ['size', 'kích thước', 'kich thuoc'], text: 'Bạn hãy đối chiếu số đo ngực, vai và chiều dài với bảng size trong trang chi tiết sản phẩm. Nếu nằm giữa hai size, hãy chọn size lớn hơn để mặc thoải mái.' },
+                { keys: ['đổi', 'trả', 'doi', 'tra'], text: 'Sản phẩm còn nguyên tem, chưa qua sử dụng có thể gửi yêu cầu đổi trả. Hãy chat với Admin và cung cấp mã đơn để được kiểm tra chính xác.' },
+                { keys: ['giao', 'ship', 'vận chuyển', 'van chuyen'], text: 'Thời gian giao hàng phụ thuộc địa chỉ nhận hàng. Bạn có thể dùng mục Check Order trên thanh menu để theo dõi trạng thái đơn.' },
+                { keys: ['đặt hàng', 'mua', 'dat hang'], text: 'Chọn màu, size và số lượng ở trang sản phẩm, thêm vào giỏ hàng rồi tiến hành thanh toán.' },
+                { keys: ['màu', 'mau'], text: 'Mỗi sản phẩm có thể có nhiều màu trong cùng một trang. Khi chọn màu, ảnh và biến thể tương ứng sẽ được cập nhật.' }
+            ];
+
+            function toggle(show) {
+                chat.classList.toggle('is-open', show);
+                chat.setAttribute('aria-hidden', String(!show));
+                if (show) window.setTimeout(() => input.focus(), 100);
+            }
+
+            function append(text, className) {
+                const message = document.createElement('p');
+                message.className = className;
+                message.textContent = text;
+                messages.appendChild(message);
+                messages.scrollTop = messages.scrollHeight;
+            }
+
+            function answer(question) {
+                const normalized = question.toLocaleLowerCase('vi');
+                return answers.find(item => item.keys.some(key => normalized.includes(key)))?.text
+                    ?? 'Tôi chưa có đủ thông tin cho câu hỏi này. Bạn hãy chọn “Chat với Admin” để được hỗ trợ trực tiếp nhé.';
+            }
+
+            openButton?.addEventListener('click', () => toggle(true));
+            closeButton?.addEventListener('click', () => toggle(false));
+            chat?.addEventListener('click', event => {
+                if (event.target === chat) toggle(false);
+            });
+
+            document.querySelectorAll('[data-question]').forEach(button => {
+                button.addEventListener('click', () => {
+                    const question = button.dataset.question;
+                    append(question, 'is-user');
+                    window.setTimeout(() => append(answer(question), 'is-bot'), 250);
+                });
+            });
+
+            form?.addEventListener('submit', event => {
+                event.preventDefault();
+                const question = input.value.trim();
+                if (!question) return;
+                append(question, 'is-user');
+                input.value = '';
+                window.setTimeout(() => append(answer(question), 'is-bot'), 250);
+            });
+        })();
+    </script>
+}

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - WearWhatever</title>
+    
+    <!-- Tailwind CSS v3 CDN -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/alwayswonder-clone.css" asp-append-version="true" />
+    
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['Kanit', 'sans-serif'],
+                        sans: ['Kanit', 'sans-serif']
+                    },
+                    colors: {
+                        brand: {
+                            cream: '#F9F5F0',
+                            sand: '#E5D5C5',
+                            brown: '#8B5A2B',
+                            "dark-brown": '#4A3320',
+                            gray: '#7A7A7A'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-50 font-sans min-h-screen flex flex-col selection:bg-brand-brown selection:text-white aw-auth">
+
+    <!-- Header tối giản -->
+    <header class="w-full bg-white border-b border-gray-100 py-4 shadow-sm aw-auth-header">
+        <div class="container mx-auto px-4 flex justify-center">
+            <a asp-controller="Home" asp-action="Index" class="flex items-center gap-2 group">
+                <span class="font-serif text-2xl font-bold tracking-tight text-brand-dark-brown">WearWhatever</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 aw-auth-main">
+        <div class="w-full max-w-md space-y-8 bg-white p-8 rounded-xl shadow-lg border border-gray-100 aw-auth-card">
+            @RenderBody()
+        </div>
+    </main>
+
+    <!-- Footer tối giản -->
+    <footer class="aw-auth-footer w-full py-6 text-center text-sm">
+        <p>&copy; @DateTime.Now.Year WearWhatever. Bảo lưu mọi quyền.</p>
+        <div class="mt-2 space-x-4">
+            <a asp-controller="Home" asp-action="ShopAll" class="hover:text-brand-brown transition-colors">Mua sắm</a>
+            <a asp-controller="OrderTracking" asp-action="Index" class="hover:text-brand-brown transition-colors">Tra cứu đơn</a>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+    <script src="~/lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

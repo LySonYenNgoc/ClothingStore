@@ -1,0 +1,244 @@
+﻿@model ClothingStore.Models.ViewModels.GuestOrderTrackingForm
+@{
+    ViewData["Title"] = "Tra cứu đơn hàng";
+    ViewData["BodyClass"] = "aw-check-order-body";
+    Layout = "_StoreLayout";
+    var result = ViewBag.Result as ClothingStore.Models.ViewModels.GuestOrderTrackingResult;
+
+    string StatusClass(string? status) => status?.ToLowerInvariant() switch
+    {
+        "delivered" or "completed" or "paid" => "is-success",
+        "shipping" or "shipped" or "confirmed" or "processing" => "is-processing",
+        "cancelled" or "returned" or "failed" => "is-cancelled",
+        _ => "is-pending"
+    };
+
+    string StatusLabel(string status) => status switch
+    {
+        "Pending" => "Đã đặt hàng",
+        "Confirmed" => "Đã xác nhận",
+        "Shipping" or "Shipped" => "Đang giao",
+        "Delivered" => "Đã giao",
+        "Cancelled" => "Đã hủy",
+        "Returned" => "Đã hoàn trả",
+        _ => status
+    };
+}
+
+<main class="aw-check-order-page">
+    <header class="aw-check-order-header">
+        <p class="aw-check-order-eyebrow">WearWhatever Care</p>
+        <h1 class="aw-check-order-title">Tra cứu đơn hàng</h1>
+        <p class="aw-check-order-subtitle">
+            Nhập mã đơn hàng và số điện thoại nhận hàng để xem tình trạng đơn hàng của bạn.
+        </p>
+    </header>
+
+    <section class="aw-check-order-card" aria-label="Biểu mẫu tra cứu đơn hàng">
+        <form asp-action="Index" method="post" class="aw-check-order-form">
+            <div class="aw-check-order-field">
+                <label asp-for="OrderCode">Mã đơn hàng</label>
+                <input asp-for="OrderCode" placeholder="Ví dụ: ORD-123456" autocomplete="off" />
+                <span asp-validation-for="OrderCode" class="aw-check-order-validation"></span>
+            </div>
+
+            <div class="aw-check-order-field">
+                <label asp-for="PhoneNumber">Số điện thoại nhận hàng</label>
+                <input asp-for="PhoneNumber" placeholder="Ví dụ: 0987654321" inputmode="tel" autocomplete="tel" />
+                <span asp-validation-for="PhoneNumber" class="aw-check-order-validation"></span>
+            </div>
+
+            <button type="submit" class="aw-check-order-button">Tra cứu</button>
+        </form>
+
+        @if (!ViewData.ModelState.IsValid && ViewData.ModelState.ErrorCount > 0)
+        {
+            <div class="aw-check-order-message is-error">
+                <div asp-validation-summary="ModelOnly"></div>
+            </div>
+        }
+
+        @if (TempData["Error"] is not null)
+        {
+            <div class="aw-check-order-message is-error">@TempData["Error"]</div>
+        }
+
+        @if (TempData["Warning"] is not null)
+        {
+            <div class="aw-check-order-message is-warning">@TempData["Warning"]</div>
+        }
+    </section>
+
+    @if (result is not null)
+    {
+        <section class="aw-order-result" aria-label="Kết quả tra cứu đơn hàng">
+            <header class="aw-order-result__header">
+                <div>
+                    <p class="aw-order-meta">Đơn hàng</p>
+                    <h2 class="aw-order-code">#@result.OrderCode</h2>
+                    <p class="aw-order-meta">Đặt lúc @result.OrderDate.ToString("HH:mm · dd/MM/yyyy")</p>
+                </div>
+
+                <div class="aw-order-result__header-actions">
+                    <span class="aw-status-badge @StatusClass(result.OrderStatus)">
+                        @StatusLabel(result.OrderStatus)
+                    </span>
+
+                    @if (result.CanReorder)
+                    {
+                        <form asp-action="Reorder" method="post">
+                            <input type="hidden" name="orderCode" value="@result.OrderCode" />
+                            <input type="hidden" name="phone" value="@Model.PhoneNumber" />
+                            <button type="submit" class="aw-reorder-button">
+                                <span class="material-symbols-outlined" aria-hidden="true">shopping_bag</span>
+                                Mua lại
+                            </button>
+                        </form>
+                    }
+                </div>
+            </header>
+
+            <div class="aw-order-result__body">
+                @if (result.Histories.Any())
+                {
+                    var timelineStatuses = new[] { "Pending", "Confirmed", "Shipping", "Delivered" };
+                    var normalizedStatus = result.OrderStatus == "Shipped" ? "Shipping" : result.OrderStatus;
+                    var currentStatusIndex = Array.IndexOf(timelineStatuses, normalizedStatus);
+                    var isStopped = result.OrderStatus is "Cancelled" or "Returned";
+
+                    <section class="aw-order-progress" aria-label="Tiến độ giao hàng">
+                        <h3>Tiến độ giao hàng</h3>
+                        <div class="aw-order-timeline">
+                            @for (var index = 0; index < timelineStatuses.Length; index++)
+                            {
+                                var status = timelineStatuses[index];
+                                var matchingHistory = result.Histories.FirstOrDefault(history =>
+                                    history.Status == status || (status == "Shipping" && history.Status == "Shipped"));
+                                var isCompleted = !isStopped && (matchingHistory is not null || index <= currentStatusIndex);
+                                var isCurrent = normalizedStatus == status;
+
+                                <div class="aw-order-step @(isCompleted ? "is-complete" : "") @(isCurrent ? "is-current" : "")">
+                                    <span class="aw-order-step__dot">
+                                        @if (isCompleted)
+                                        {
+                                            <span class="material-symbols-outlined" aria-hidden="true">check</span>
+                                        }
+                                        else
+                                        {
+                                            <span>@(index + 1)</span>
+                                        }
+                                    </span>
+                                    <strong>@StatusLabel(status)</strong>
+                                    @if (matchingHistory is not null)
+                                    {
+                                        <small>@matchingHistory.ChangedAt.ToString("HH:mm · dd/MM")</small>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </section>
+                }
+
+                @if (result.DeliveryType == ClothingStore.Models.Entities.DeliveryType.ThirdParty && result.ShipmentEvents.Any())
+                {
+                    <section class="aw-order-info-section aw-order-shipment">
+                        <h3>Hành trình giao hàng GHN</h3>
+                        <div class="aw-order-info-grid">
+                            @if (!string.IsNullOrEmpty(result.TrackingNumber))
+                            {
+                                <div class="aw-order-info-item is-wide">
+                                    <span>Mã vận đơn</span>
+                                    <strong>@result.TrackingNumber</strong>
+                                </div>
+                            }
+
+                            @foreach (var shipmentEvent in result.ShipmentEvents.OrderByDescending(item => item.CreatedAt))
+                            {
+                                <div class="aw-order-info-item is-wide">
+                                    <span>@shipmentEvent.CreatedAt.ToString("HH:mm · dd/MM/yyyy")</span>
+                                    <strong>@shipmentEvent.Status</strong>
+                                    @if (!string.IsNullOrEmpty(shipmentEvent.Description))
+                                    {
+                                        <small>@shipmentEvent.Description</small>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </section>
+                }
+
+                <div class="aw-order-info-layout">
+                    <section class="aw-order-info-section">
+                        <h3>Thông tin nhận hàng</h3>
+                        <div class="aw-order-info-grid">
+                            <div class="aw-order-info-item">
+                                <span>Người nhận</span>
+                                <strong>@result.MaskedRecipientName</strong>
+                            </div>
+                            <div class="aw-order-info-item">
+                                <span>Điện thoại</span>
+                                <strong>@result.MaskedPhone</strong>
+                            </div>
+                            <div class="aw-order-info-item is-wide">
+                                <span>Địa chỉ</span>
+                                <strong>@result.MaskedAddress</strong>
+                            </div>
+                            <div class="aw-order-info-item">
+                                <span>Phương thức thanh toán</span>
+                                <strong>@result.PaymentMethod</strong>
+                            </div>
+                            <div class="aw-order-info-item">
+                                <span>Trạng thái thanh toán</span>
+                                <strong>
+                                    <span class="aw-status-badge @StatusClass(result.PaymentStatus)">
+                                        @(result.PaymentStatus == "Paid" ? "Đã thanh toán" : "Chưa thanh toán")
+                                    </span>
+                                </strong>
+                            </div>
+                        </div>
+                    </section>
+
+                    <aside class="aw-order-summary">
+                        <h3>Tóm tắt chi phí</h3>
+                        <div><span>Tạm tính</span><strong>@result.Subtotal.ToString("N0")đ</strong></div>
+                        <div><span>Phí vận chuyển</span><strong>@result.ShippingFee.ToString("N0")đ</strong></div>
+                        @if (result.DiscountAmount > 0)
+                        {
+                            <div class="is-discount">
+                                <span>Giảm giá</span>
+                                <strong>-@result.DiscountAmount.ToString("N0")đ</strong>
+                            </div>
+                        }
+                        <div class="aw-order-summary__total">
+                            <span>Tổng cộng</span>
+                            <strong>@result.TotalAmount.ToString("N0")đ</strong>
+                        </div>
+                    </aside>
+                </div>
+
+                <section class="aw-order-items">
+                    <h3>Sản phẩm đã mua <span>@result.Items.Sum(item => item.Quantity) sản phẩm</span></h3>
+
+                    @foreach (var item in result.Items)
+                    {
+                        <article class="aw-order-item">
+                            <a class="aw-order-item__image" href="/Product/Detail/@item.ProductSlug" tabindex="-1">
+                                <img src="@item.ImageUrl" alt="@item.ProductName" />
+                            </a>
+                            <div class="aw-order-item__content">
+                                <a class="aw-order-item__name" href="/Product/Detail/@item.ProductSlug">@item.ProductName</a>
+                                <p class="aw-order-item__variant">@item.ColorName · @item.SizeCode · Số lượng @item.Quantity</p>
+                            </div>
+                            <strong class="aw-order-item__price">@((item.UnitPrice * item.Quantity).ToString("N0"))đ</strong>
+                        </article>
+                    }
+                </section>
+            </div>
+        </section>
+    }
+</main>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
+

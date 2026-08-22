@@ -1,0 +1,85 @@
+@model List<ClothingStore.Models.ViewModels.AdminSupportSessionViewModel>
+@{
+    ViewData["Title"] = "Hỗ trợ khách hàng";
+    Layout = "~/Views/Shared/_StoreLayout.cshtml";
+    int? selectedId = ViewBag.SelectedSessionId;
+    var selected = Model.FirstOrDefault(x => x.SessionId == selectedId) ?? Model.FirstOrDefault();
+}
+
+<main class="aw-support-admin">
+    <header>
+        <p>Customer care</p>
+        <h1>Hỗ trợ khách hàng</h1>
+    </header>
+
+    <div class="aw-support-admin__layout">
+        <nav aria-label="Danh sách cuộc trò chuyện">
+            @if (!Model.Any())
+            {
+                <p>Chưa có cuộc trò chuyện nào.</p>
+            }
+            @foreach (var session in Model)
+            {
+                <a asp-action="Admin" asp-route-sessionId="@session.SessionId"
+                   class="@(selected?.SessionId == session.SessionId ? "is-active" : "")">
+                    <strong>@session.CustomerName</strong>
+                    <span>@session.CustomerEmail</span>
+                    @if (session.Messages.LastOrDefault() is { } lastMessage)
+                    {
+                        <span class="aw-support-admin__last-message">
+                            @(string.IsNullOrWhiteSpace(lastMessage.Content)
+                                ? "Đã gửi một ảnh"
+                                : lastMessage.Content)
+                        </span>
+                    }
+                    <small>@session.LastMessageAt.ToLocalTime().ToString("dd/MM HH:mm")</small>
+                </a>
+            }
+        </nav>
+
+        <section class="aw-support-admin__conversation">
+            @if (selected is null)
+            {
+                <p>Chọn một cuộc trò chuyện để xem nội dung.</p>
+            }
+            else
+            {
+                <h2>@selected.CustomerName</h2>
+                <div class="aw-support-chat__messages">
+                    @foreach (var message in selected.Messages)
+                    {
+                        <article class="@(message.IsFromUser ? "is-user" : "is-admin")">
+                            <strong>@(message.IsFromUser ? selected.CustomerName : "Admin")</strong>
+                            @if (!string.IsNullOrWhiteSpace(message.Content))
+                            {
+                                <p>@message.Content</p>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(message.ImageUrl))
+                            {
+                                <a class="aw-support-chat__image" href="@message.ImageUrl" target="_blank" rel="noopener">
+                                    <img src="@message.ImageUrl" alt="Ảnh sản phẩm trong cuộc trò chuyện" />
+                                </a>
+                            }
+                            <time>@message.Timestamp.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</time>
+                        </article>
+                    }
+                </div>
+                <form asp-action="Reply" method="post" enctype="multipart/form-data" class="aw-support-chat__form">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="sessionId" value="@selected.SessionId" />
+                    <label for="admin-reply">Phản hồi</label>
+                    <textarea id="admin-reply" name="content" maxlength="1000" rows="4"></textarea>
+                    <div class="aw-support-chat__attachment">
+                        <label for="admin-chat-image">
+                            <span class="material-symbols-outlined" aria-hidden="true">add_photo_alternate</span>
+                            Đính kèm ảnh
+                        </label>
+                        <input id="admin-chat-image" name="image" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+                        <span>JPG, PNG hoặc WEBP · tối đa 5MB</span>
+                    </div>
+                    <button type="submit" class="aw-support-chat__submit">Gửi phản hồi</button>
+                </form>
+            }
+        </section>
+    </div>
+</main>

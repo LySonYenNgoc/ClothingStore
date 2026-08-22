@@ -1,0 +1,176 @@
+@model ClothingStore.Models.ViewModels.ProductCardViewModel
+@{
+    var currencySuffix = " VND";
+    var placeholderImage = Url.Content("~/images/placeholder.jpg");
+    var selectedColor = Model.Colors.FirstOrDefault(c => c.VariantID == Model.DefaultVariantID)
+        ?? Model.Colors.FirstOrDefault();
+    var primaryImage = !string.IsNullOrWhiteSpace(selectedColor?.PrimaryImageUrl)
+        ? selectedColor.PrimaryImageUrl
+        : !string.IsNullOrWhiteSpace(Model.ThumbnailUrl)
+            ? Model.ThumbnailUrl
+            : placeholderImage;
+    var secondaryImage = !string.IsNullOrWhiteSpace(selectedColor?.SecondaryImageUrl)
+        ? selectedColor.SecondaryImageUrl
+        : Model.Colors.FirstOrDefault(c => c.ColorID != selectedColor?.ColorID && !string.IsNullOrWhiteSpace(c.PrimaryImageUrl))?.PrimaryImageUrl;
+    if (string.IsNullOrWhiteSpace(secondaryImage))
+    {
+        secondaryImage = primaryImage;
+    }
+    var sizesJson = System.Text.Json.JsonSerializer.Serialize(
+        Model.Sizes.Select(size => new { size.SizeCode }).ToList());
+}
+
+<article class="product-card group"
+         data-purpose="product-item"
+         data-product-id="@Model.ProductID"
+         data-product-name="@Model.ProductName"
+         data-product-category="@Model.CategoryName"
+         data-product-price="@(Model.MinPrice?.ToString("N0") ?? "0")@currencySuffix"
+         data-product-stock="@(Model.HasStock ? "true" : "false")"
+         data-product-detail-url="@Url.Action("Details", "Home", new { id = Model.ProductID, fromCard = true })"
+         data-product-primary-image="@primaryImage"
+         data-product-secondary-image="@secondaryImage"
+         data-product-variant-id="@Model.DefaultVariantID"
+         data-product-sizes='@sizesJson'>
+    <div class="product-card__media" data-product-card-media>
+        @if (!Model.HasStock)
+        {
+            <span class="product-card__sold-out">SOLD OUT</span>
+        }
+        else
+        {
+            <button type="button"
+                    class="product-card__quick-view"
+                    aria-label="Xem nhanh @Model.ProductName"
+                    data-quick-view-open
+                    data-product-id="@Model.ProductID">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="10.5" cy="10.5" r="6.5"></circle>
+                    <path d="m16 16 5 5"></path>
+                </svg>
+            </button>
+
+            @if (Model.HasDiscount && Model.DiscountPercent > 0)
+            {
+                <span class="product-card__discount">-@Model.DiscountPercent%</span>
+            }
+
+            @if (Model.IsBestSeller)
+            {
+                <span class="product-card__best-seller">BEST SELLER</span>
+            }
+
+            @if (Model.DefaultVariantID > 0)
+            {
+                <div class="product-card__quick-add">
+                    <form asp-controller="Cart"
+                          asp-action="Add"
+                          method="post"
+                          class="w-full m-0 ajax-add-to-cart js-add-to-cart-form"
+                          data-product-id="@Model.ProductID"
+                          data-variant-id="@Model.DefaultVariantID"
+                          data-quantity="1">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="VariantID" value="@Model.DefaultVariantID" data-card-variant-input />
+                        <input type="hidden" name="Quantity" value="1" />
+                        <button type="button"
+                                class="product-card__cart-button js-add-to-cart-plus"
+                                aria-label="Thêm @Model.ProductName vào giỏ"
+                                data-quick-add-open
+                                data-product-id="@Model.ProductID"
+                                data-variant-id="@Model.DefaultVariantID"
+                                data-quantity="1">
+                            <span aria-hidden="true">+</span>
+                        </button>
+                    </form>
+                </div>
+            }
+        }
+
+        <a asp-controller="Home"
+           asp-action="Details"
+           asp-route-id="@Model.ProductID"
+           asp-route-fromCard="true"
+           class="product-card__image-link"
+           aria-label="Xem @Model.ProductName">
+            <img alt="@Model.ProductName"
+                 class="product-card__image product-card__image--primary"
+                 src="@primaryImage"
+                 loading="lazy" />
+            <img alt=""
+                 class="product-card__image product-card__image--secondary"
+                 src="@secondaryImage"
+                 loading="lazy" />
+        </a>
+    </div>
+    <div class="product-card__content">
+        <p class="product-card__category">@Model.CategoryName</p>
+        <h3><a asp-controller="Home" asp-action="Details" asp-route-id="@Model.ProductID" asp-route-fromCard="true">@Model.ProductName</a></h3>
+
+        @if (Model.Colors.Any())
+        {
+            <div class="product-card__colors" aria-label="Cac mau hien co">
+                @for (var colorIndex = 0; colorIndex < Math.Min(Model.Colors.Count, 5); colorIndex++)
+                {
+                    var color = Model.Colors[colorIndex];
+                    var colorPrimary = !string.IsNullOrWhiteSpace(color.PrimaryImageUrl)
+                        ? color.PrimaryImageUrl
+                        : !string.IsNullOrWhiteSpace(Model.ThumbnailUrl)
+                            ? Model.ThumbnailUrl
+                            : placeholderImage;
+                    var colorSecondary = !string.IsNullOrWhiteSpace(color.SecondaryImageUrl)
+                        ? color.SecondaryImageUrl
+                        : Model.Colors.FirstOrDefault(c => c.ColorID != color.ColorID && !string.IsNullOrWhiteSpace(c.PrimaryImageUrl))?.PrimaryImageUrl;
+                    if (string.IsNullOrWhiteSpace(colorSecondary))
+                    {
+                        colorSecondary = colorPrimary;
+                    }
+                    var swatchBackground = !string.IsNullOrWhiteSpace(color.SecondHexCode)
+                        ? $"linear-gradient(135deg, {color.HexCode} 0 50%, {color.SecondHexCode} 50% 100%)"
+                        : color.HexCode;
+                    var colorImages = color.ImageUrls.Any()
+                        ? color.ImageUrls
+                        : new[] { colorPrimary, colorSecondary }
+                            .Where(image => !string.IsNullOrWhiteSpace(image))
+                            .Distinct(StringComparer.OrdinalIgnoreCase)
+                            .ToList();
+                    var colorImagesJson = System.Text.Json.JsonSerializer.Serialize(colorImages);
+                    <button type="button"
+                            class="product-card__color-swatch @(color.ColorID == selectedColor?.ColorID ? "is-active" : "")"
+                            style="--product-color: @color.HexCode; --product-swatch: @swatchBackground"
+                            title="@color.ColorName"
+                            aria-label="Xem mau @color.ColorName"
+                            data-product-id="@Model.ProductID"
+                            data-color-id="@color.ColorID"
+                            data-color-name="@color.ColorName"
+                            data-hex-code="@color.HexCode"
+                            data-second-hex-code="@color.SecondHexCode"
+                            data-color-type="@color.ColorType"
+                            data-variant-id="@color.VariantID"
+                            data-primary-image="@colorPrimary"
+                            data-secondary-image="@colorSecondary"
+                            data-images='@colorImagesJson'
+                            data-quick-view-color>
+                        <span aria-hidden="true"></span>
+                    </button>
+                }
+                @if (Model.Colors.Count > 5)
+                {
+                    <span class="product-card__color-more">+@(Model.Colors.Count - 5)</span>
+                }
+            </div>
+        }
+
+        <p class="product-card__price">
+            @if (Model.HasDiscount)
+            {
+                <span class="product-card__sale-price">@(Model.MinPrice?.ToString("N0") ?? "0")@currencySuffix</span>
+                <span class="product-card__old-price">@(Model.OriginalMinPrice?.ToString("N0") ?? "0")@currencySuffix</span>
+            }
+            else
+            {
+                <span>@(Model.MinPrice?.ToString("N0") ?? "0")@currencySuffix</span>
+            }
+        </p>
+    </div>
+</article>

@@ -1,0 +1,250 @@
+@using ClothingStore.Models.Entities
+@using ClothingStore.Services
+@model IEnumerable<Coupon>
+@{
+    ViewData["Title"] = "Quản lý Mã giảm giá";
+    var stats = ViewBag.Stats as CouponDashboardStats;
+    var filter = ViewBag.CurrentFilter as CouponFilter;
+}
+
+@section Styles {
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+    <style>
+        .font-headline-lg { font-family: 'Playfair Display', serif; }
+        .font-headline-md { font-family: 'Playfair Display', serif; }
+        .font-display-lg { font-family: 'Playfair Display', serif; }
+        .font-label-caps { text-transform: uppercase; letter-spacing: 0.1em; }
+    </style>
+}
+
+<!-- Header Section -->
+<header class="flex justify-between items-end mb-12">
+    <div>
+        <nav class="flex items-center gap-2 mb-2">
+            <span class="font-label-caps text-[10px] text-outline">ADMIN</span>
+            <span class="material-symbols-outlined text-[12px] text-outline">chevron_right</span>
+            <span class="font-label-caps text-[10px] text-primary">KHUYẾN MÃI</span>
+        </nav>
+        <h2 class="font-headline-lg text-[40px] leading-[48px] font-semibold text-primary">Quản lý mã giảm giá</h2>
+    </div>
+    <a asp-action="Create" class="bg-primary-container text-on-primary px-8 py-4 font-label-caps text-[12px] font-semibold tracking-[0.1em] hover:bg-primary transition-all duration-300 shadow-sm active:scale-95 inline-block">
+        TẠO MÃ MỚI
+    </a>
+</header>
+
+<!-- Stats Widgets (Top) -->
+<section class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+    <!-- Active Discounts -->
+    <div class="bg-surface border border-outline-variant p-6 flex flex-col justify-between h-40 rounded-sm">
+        <div class="flex justify-between items-start">
+            <span class="font-label-caps text-[12px] font-semibold tracking-[0.1em] text-outline">MÃ ĐANG HOẠT ĐỘNG</span>
+            <span class="material-symbols-outlined text-outline">local_activity</span>
+        </div>
+        <div class="flex items-baseline gap-2">
+            <span class="font-display-lg text-[48px] leading-tight font-bold">@(stats?.ActiveCoupons ?? 0)</span>
+            <span class="font-body-sm text-secondary">/ @(stats?.TotalCoupons ?? 0) tổng</span>
+        </div>
+    </div>
+    <!-- Used Up Discounts -->
+    <div class="bg-surface border border-outline-variant p-6 flex flex-col justify-between h-40 rounded-sm">
+        <div class="flex justify-between items-start">
+            <span class="font-label-caps text-[12px] font-semibold tracking-[0.1em] text-outline">MÃ ĐÃ HẾT LƯỢT</span>
+            <span class="material-symbols-outlined text-outline">block</span>
+        </div>
+        <div>
+            <span class="font-display-lg text-[48px] leading-tight font-bold">@(stats?.UsedUpCoupons ?? 0)</span>
+            <span class="font-headline-md text-[28px] font-medium ml-1">Mã</span>
+        </div>
+    </div>
+    <!-- Expired Discounts -->
+    <div class="bg-surface border border-outline-variant p-6 flex flex-col justify-between h-40 rounded-sm">
+        <div class="flex justify-between items-start">
+            <span class="font-label-caps text-[12px] font-semibold tracking-[0.1em] text-outline">MÃ ĐÃ HẾT HẠN</span>
+            <span class="material-symbols-outlined text-outline">history</span>
+        </div>
+        <div class="flex items-center gap-4">
+            <span class="font-display-lg text-[48px] leading-tight font-bold">@(stats?.ExpiredCoupons ?? 0)</span>
+            <div class="flex-1 h-1.5 bg-surface-container rounded-full overflow-hidden">
+                @{
+                    var expiredPct = stats?.TotalCoupons > 0 ? (stats.ExpiredCoupons * 100 / stats.TotalCoupons) : 0;
+                }
+                <div class="bg-error h-full" style="width: @expiredPct%"></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Main Section: Table & Filters -->
+<section class="bg-surface border border-outline-variant rounded-sm">
+    <!-- Table Header / Filters -->
+    <div class="p-6 border-b border-outline-variant flex flex-wrap gap-4 items-center justify-between">
+        <form method="get" class="flex items-center gap-4 flex-1 max-w-xl">
+            <div class="relative flex-1">
+                <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">search</span>
+                <input name="SearchKeyword" value="@filter?.SearchKeyword" class="w-full bg-transparent border-b border-outline-variant focus:border-primary focus:ring-0 pl-10 py-2 font-body-md text-sm transition-all outline-none" placeholder="Tìm kiếm mã..." type="text"/>
+            </div>
+            <select name="Status" onchange="this.form.submit()" class="bg-transparent border-none font-label-caps text-[11px] font-semibold tracking-[0.1em] text-outline cursor-pointer focus:ring-0 uppercase">
+                <option value="">Trạng thái: Tất cả</option>
+                <option value="Active" selected="@(filter?.Status == "Active")">Đang hoạt động</option>
+                <option value="Inactive" selected="@(filter?.Status == "Inactive")">Ngừng kích hoạt</option>
+                <option value="Expired" selected="@(filter?.Status == "Expired")">Hết hạn</option>
+                <option value="UsedUp" selected="@(filter?.Status == "UsedUp")">Hết lượt</option>
+            </select>
+            <noscript><button type="submit" class="hidden"></button></noscript>
+        </form>
+        <div class="flex items-center gap-2">
+            <a asp-action="Index" class="p-2 text-outline hover:text-primary transition-colors text-[12px] uppercase tracking-widest font-semibold" title="Xóa bộ lọc">
+                Xóa lọc
+            </a>
+            <button class="p-2 text-outline hover:text-primary transition-colors">
+                <span class="material-symbols-outlined">download</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="border-b border-outline-variant">
+                    <th class="px-6 py-4 font-label-caps text-[12px] font-semibold tracking-[0.1em] text-outline">TÊN MÃ</th>
+                    <th class="px-6 py-4 font-label-caps text-[12px] font-semibold tracking-[0.1em] text-outline">LOẠI</th>
+                    <th class="px-6 py-4 font-label-caps text-[12px] font-semibold tracking-[0.1em] text-outline">GIÁ TRỊ</th>
+                    <th class="px-6 py-4 font-label-caps text-[12px] font-semibold tracking-[0.1em] text-outline">SỬ DỤNG</th>
+                    <th class="px-6 py-4 font-label-caps text-[12px] font-semibold tracking-[0.1em] text-outline">TRẠNG THÁI</th>
+                    <th class="px-6 py-4 font-label-caps text-[12px] font-semibold tracking-[0.1em] text-outline text-right">THAO TÁC</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant/30">
+                @foreach (var item in Model)
+                {
+                    var isExpired = DateTime.UtcNow > item.ValidTo;
+                    var isScheduled = DateTime.UtcNow < item.ValidFrom;
+                    var isUsedUp = item.UsageLimit.HasValue && item.UsedCount >= item.UsageLimit.Value;
+                    
+                    var statusColor = "bg-secondary/10 text-secondary";
+                    var dotColor = "bg-secondary";
+                    var statusText = "HOẠT ĐỘNG";
+                    
+                    if (isExpired) {
+                        statusColor = "bg-error/5 text-error opacity-60";
+                        dotColor = "bg-error";
+                        statusText = "HẾT HẠN";
+                    } else if (isScheduled) {
+                        statusColor = "bg-surface-container-high text-outline";
+                        dotColor = "bg-outline";
+                        statusText = "SẮP DIỄN RA";
+                    } else if (isUsedUp) {
+                        statusColor = "bg-outline-variant text-on-surface-variant";
+                        dotColor = "bg-on-surface-variant";
+                        statusText = "HẾT LƯỢT";
+                    } else if (!item.IsActive) {
+                        statusColor = "bg-surface-container-high text-outline";
+                        dotColor = "bg-outline";
+                        statusText = "VÔ HIỆU HÓA";
+                    }
+
+                    var usagePct = 0;
+                    if (item.UsageLimit.HasValue && item.UsageLimit.Value > 0)
+                    {
+                        usagePct = (int)((double)item.UsedCount / item.UsageLimit.Value * 100);
+                        if (usagePct > 100) usagePct = 100;
+                    }
+
+                    <tr class="hover:bg-surface-container-lowest transition-colors group">
+                        <td class="px-6 py-5">
+                            <span class="font-body-md font-semibold tracking-wider @(isExpired ? "text-outline" : "text-primary")">@item.CouponCode</span>
+                            <p class="text-[11px] text-outline mt-0.5">Đơn tối thiểu: @item.MinOrderValue.ToString("N0")đ</p>
+                        </td>
+                        <td class="px-6 py-5">
+                            <span class="font-body-sm @(isExpired ? "text-outline" : "text-on-surface-variant")">
+                                @(item.DiscountType == "Percentage" ? "Phần trăm" : "Số tiền")
+                            </span>
+                        </td>
+                        <td class="px-6 py-5">
+                            <span class="font-body-md @(isExpired ? "text-outline" : "text-on-surface")">
+                                @if (item.DiscountType == "Percentage")
+                                {
+                                    <text>Giảm @item.DiscountValue.ToString("0.##")%</text>
+                                }
+                                else
+                                {
+                                    <text>@item.DiscountValue.ToString("N0")đ</text>
+                                }
+                            </span>
+                        </td>
+                        <td class="px-6 py-5">
+                            <div class="w-32">
+                                <div class="flex justify-between text-[10px] font-label-caps font-semibold tracking-[0.1em] mb-1 text-outline">
+                                    <span>@item.UsedCount ĐÃ DÙNG</span>
+                                    <span>GIỚI HẠN @(item.UsageLimit?.ToString() ?? "∞")</span>
+                                </div>
+                                <div class="h-1 @(isUsedUp ? "bg-error/10" : "bg-surface-container") rounded-full overflow-hidden">
+                                    <div class="@(isUsedUp ? "bg-error" : (usagePct == 0 ? "bg-outline" : "bg-secondary")) h-full" style="width: @(item.UsageLimit.HasValue ? usagePct : 100)%"></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-5">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full @statusColor font-label-caps text-[10px] font-semibold tracking-[0.1em]">
+                                <span class="w-1.5 h-1.5 rounded-full @dotColor"></span>
+                                @statusText
+                            </span>
+                        </td>
+                        <td class="px-6 py-5 text-right">
+                            <div class="flex justify-end gap-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <a asp-action="Edit" asp-route-id="@item.CouponID" class="text-outline hover:text-primary">
+                                    <span class="material-symbols-outlined text-[18px]">edit</span>
+                                </a>
+                                <form asp-action="Toggle" asp-route-id="@item.CouponID" method="post" class="inline" onsubmit="return confirm('Bạn có chắc muốn đổi trạng thái mã giảm giá này?');">
+                                    <button type="submit" class="text-outline hover:text-error" title="@(item.IsActive ? "Khóa" : "Mở khóa")">
+                                        <span class="material-symbols-outlined text-[18px]">@(item.IsActive ? "lock" : "lock_open")</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="px-6 py-8 text-center text-outline font-body-md">
+                            Không tìm thấy mã giảm giá nào phù hợp.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination (Placeholder for UI) -->
+    <div class="p-6 border-t border-outline-variant flex justify-between items-center font-label-caps text-[11px] font-semibold tracking-[0.1em] text-outline">
+        <span>HIỂN THỊ @Model.Count() KẾT QUẢ</span>
+    </div>
+</section>
+
+<!-- Subtle Atmospheric Decoration -->
+<div class="mt-section-gap grid grid-cols-2 gap-6 items-center opacity-40 grayscale mt-12 mb-8">
+    <div class="aspect-[16/6] bg-surface border border-outline-variant relative overflow-hidden rounded-sm">
+        <img alt="Atmospheric brand image" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCC7ceeF2ZkbCUOd3mXVxPn8i6ZqpSpJ3SvF2aF4mUFHCU1MrY68DWBRUk7iR1SHZvD23wuUPtw_3gESRK78QKDbGh8yvixA4DH65O89OvpAgqqylEUSErOnVhVZEyIafU03jVOh7EwnHqSavtXYtFbV4oQk-b7nD3uDDLQOIi231GQm6dL2Opt7q0M8xkwv-lpxg2NuwuNH76ASmJa_A_opqswIJ0lzqClE3ab5P1S_X0sB0h_4Ej4NKnNfSZKScY8VRbumletk30"/>
+        <div class="absolute inset-0 bg-primary/10 mix-blend-multiply"></div>
+    </div>
+    <div class="p-8">
+        <p class="font-headline-md italic text-primary leading-relaxed text-[28px]">"Intentional design is the thread that binds our heritage with the future of sustainable elegance."</p>
+        <p class="font-label-caps text-[12px] font-semibold tracking-[0.1em] mt-4">— WEARWHATEVER MANIFESTO</p>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Micro-interaction: Table row hover effect enhancements
+        document.querySelectorAll('tbody tr').forEach(row => {
+            row.addEventListener('mouseenter', () => {
+                row.style.transform = 'translateX(4px)';
+                row.style.transition = 'transform 0.2s ease-out';
+            });
+            row.addEventListener('mouseleave', () => {
+                row.style.transform = 'translateX(0)';
+            });
+        });
+    </script>
+}

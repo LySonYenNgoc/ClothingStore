@@ -1,0 +1,48 @@
+﻿@model ClothingStore.Models.ViewModels.ProductCardViewModel
+@{
+    var currencySuffix = " VND";
+    var image = !string.IsNullOrWhiteSpace(Model.ThumbnailUrl)
+        ? Model.ThumbnailUrl
+        : Url.Content("~/images/placeholder.jpg");
+}
+
+<article class="aw-checkout-upsell__card" data-product-id="@Model.ProductID">
+    <a class="aw-checkout-upsell__image-link"
+       asp-controller="Home"
+       asp-action="Details"
+       asp-route-id="@Model.ProductID"
+       asp-route-fromCard="true"
+       aria-label="Xem @Model.ProductName">
+        <img class="aw-checkout-upsell__image"
+             src="@image"
+             alt="@Model.ProductName"
+             loading="lazy" />
+    </a>
+    <div class="aw-checkout-upsell__card-body">
+        <p class="aw-checkout-upsell__category">@Model.CategoryName</p>
+        <h3 class="aw-checkout-upsell__product-title">
+            <a asp-controller="Home" asp-action="Details" asp-route-id="@Model.ProductID" asp-route-fromCard="true">
+                @Model.ProductName
+            </a>
+        </h3>
+        <p class="aw-checkout-upsell__price">
+            @if (Model.HasDiscount)
+            {
+                <span>@(Model.MinPrice?.ToString("N0") ?? "0")@currencySuffix</span>
+                <span class="aw-checkout-upsell__old-price">@(Model.OriginalMinPrice?.ToString("N0") ?? "0")@currencySuffix</span>
+            }
+            else
+            {
+                <span>@(Model.MinPrice?.ToString("N0") ?? "0")@currencySuffix</span>
+            }
+        </p>
+        <a class="aw-checkout-upsell__link"
+           asp-controller="Home"
+           asp-action="Details"
+           asp-route-id="@Model.ProductID"
+           asp-route-fromCard="true">
+            Xem sản phẩm
+        </a>
+    </div>
+</article>
+

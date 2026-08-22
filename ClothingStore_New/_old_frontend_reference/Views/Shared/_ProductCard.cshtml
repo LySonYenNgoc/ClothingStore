@@ -1,0 +1,105 @@
+@model ClothingStore.Models.ViewModels.ProductCardViewModel
+@{
+    var bodyClass = ViewData["BodyClass"] as string ?? string.Empty;
+    var useVndSuffix = bodyClass.Contains("aw-home-page", StringComparison.OrdinalIgnoreCase)
+        || bodyClass.Contains("aw-shop-page", StringComparison.OrdinalIgnoreCase);
+    var currencySuffix = useVndSuffix ? " VND" : "₫";
+}
+
+<article class="product-card group" data-purpose="product-item" data-product-id="@Model.ProductID">
+    <div class="product-card__media">
+        @if (!Model.HasStock)
+        {
+            <span class="product-card__sold-out">SOLD OUT</span>
+        }
+        else
+        {
+            <button type="button"
+                    class="product-card__quick-view"
+                    data-quick-view-product="@Model.ProductID"
+                    data-selected-color="@(Model.Colors.FirstOrDefault()?.ColorName ?? "")"
+                    aria-label="Xem nhanh @Model.ProductName">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="10.5" cy="10.5" r="6.5"></circle>
+                    <path d="m16 16 5 5"></path>
+                </svg>
+            </button>
+
+            @if (Model.HasDiscount && Model.DiscountPercent > 0)
+            {
+                <span class="product-card__discount">-@Model.DiscountPercent%</span>
+            }
+
+            @if (Model.IsBestSeller)
+            {
+                <span class="product-card__best-seller">BEST SELLER</span>
+            }
+
+            @if (Model.DefaultVariantID > 0)
+            {
+                <div class="product-card__quick-add">
+                    <form asp-controller="Cart" asp-action="Add" method="post" class="w-full m-0 ajax-add-to-cart">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="VariantID" value="@Model.DefaultVariantID" data-card-variant-input />
+                        <input type="hidden" name="Quantity" value="1" />
+                        <button type="submit" class="product-card__cart-button" aria-label="Thêm @Model.ProductName vào giỏ">
+                            <span aria-hidden="true">+</span>
+                        </button>
+                    </form>
+                </div>
+            }
+        }
+
+        <a asp-controller="Home" asp-action="Details" asp-route-id="@Model.ProductID" aria-label="Xem @Model.ProductName">
+            <img alt="@Model.ProductName" class="product-card__image product-card__image--primary"
+                 src="@(string.IsNullOrWhiteSpace(Model.ThumbnailUrl) ? Url.Content("~/images/placeholder.jpg") : Model.ThumbnailUrl)"
+                 loading="lazy" />
+            @if (!string.IsNullOrWhiteSpace(Model.HoverImageUrl))
+            {
+                <img alt="" class="product-card__image product-card__image--secondary"
+                     src="@Model.HoverImageUrl"
+                     loading="lazy" />
+            }
+        </a>
+    </div>
+    <div class="product-card__content">
+        <p class="product-card__category">@Model.CategoryName</p>
+        <h3><a asp-controller="Home" asp-action="Details" asp-route-id="@Model.ProductID">@Model.ProductName</a></h3>
+
+        @if (Model.Colors.Any())
+        {
+            <div class="product-card__colors" aria-label="Các màu hiện có">
+                @for (var colorIndex = 0; colorIndex < Math.Min(Model.Colors.Count, 5); colorIndex++)
+                {
+                    var color = Model.Colors[colorIndex];
+                    <button type="button"
+                            class="product-card__color @(colorIndex == 0 ? "is-active" : "")"
+                            style="--product-color: @color.HexCode"
+                            title="@color.ColorName"
+                            aria-label="Xem màu @color.ColorName"
+                            data-card-color
+                            data-product-id="@Model.ProductID"
+                            data-color-name="@color.ColorName">
+                        <span aria-hidden="true"></span>
+                    </button>
+                }
+                @if (Model.Colors.Count > 5)
+                {
+                    <span class="product-card__color-more">+@(Model.Colors.Count - 5)</span>
+                }
+            </div>
+        }
+
+        <p class="product-card__price">
+            @if (Model.HasDiscount)
+            {
+                <span class="product-card__sale-price">@(Model.MinPrice?.ToString("N0") ?? "0")@currencySuffix</span>
+                <span class="product-card__old-price">@(Model.OriginalMinPrice?.ToString("N0") ?? "0")@currencySuffix</span>
+            }
+            else
+            {
+                <span>@(Model.MinPrice?.ToString("N0") ?? "0")@currencySuffix</span>
+            }
+        </p>
+    </div>
+</article>
